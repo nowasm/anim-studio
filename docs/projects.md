@@ -30,7 +30,7 @@ npm --silent run agent -- project open "D:\Art Projects\Demo"
 
 | 设置 | 用途 |
 | --- | --- |
-| `ANIMSTUDIO_BONE2D_DIR` | Bone-2D 安装目录，也可在本机 `settings.json` 中设置 `bone2dDir` |
+| `ANIMSTUDIO_BONE2D_DIR` | [iamgatz/Bone-2D](https://github.com/iamgatz/Bone-2D) 仓库根目录，也可在本机 `settings.json` 中设置 `bone2dDir`。见[安装说明](agent-workflow.md#安装-bone-2d) |
 | `ANIMSTUDIO_FFMPEG` | 本机未保存工具路径时的 FFmpeg 位置 |
 | `ANIMSTUDIO_PORT` | 工作台和 CLI 的同一本机端口，默认 `4317` |
 | `ANIMSTUDIO_PROJECT` | 显式指定启动项目。CLI 在操作前校验项目，防止误写。要跟随界面切换，清除该变量 |

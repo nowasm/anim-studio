@@ -71,6 +71,23 @@ npm --silent run agent -- sequence actor_001 skill-extract --revision <当前版
 
 先读[Spine 制作与验收](spine-production.md)，了解重装步态、支撑脚、髋腹绑定、[从源文件重建](spine-production.md#从源文件重建)和四个动作的验收方法。
 
+### 安装 Bone-2D
+
+AnimStudio 使用 [iamgatz/Bone-2D](https://github.com/iamgatz/Bone-2D) 的命令行工具生成和导出骨骼工程，并用仓库中的播放器源码和 Vite 构建预览。请保留完整仓库及其 `node_modules`。
+
+首次安装时，在 AnimStudio 根目录打开 PowerShell，使用 Node.js 22.12 或更新版本执行以下命令。示例将两个仓库并排放置，并选用已通过工作台集成测试的 Bone-2D 1.7.0（`ad40554`）。
+
+```powershell
+git clone https://github.com/iamgatz/Bone-2D.git ..\Bone-2D
+git -C ..\Bone-2D switch --detach ad40554b4e639094206b752aad55071467b08307
+npm --prefix ..\Bone-2D ci
+npm --prefix ..\Bone-2D run cli -- help
+```
+
+最后一条命令会生成 `dist-cli/bone2d.js` 并显示 `Bone 2D command line` 帮助。已有可用仓库时可跳过安装。工作台依次读取环境变量 `ANIMSTUDIO_BONE2D_DIR`、本机 `settings.json` 的 `bone2dDir` 和默认路径 `..\Bone-2D`。自定义路径请填写仓库根目录，修改后重启工作台。
+
+部件检查需要 Python 和 Pillow，可通过 `ANIMSTUDIO_PYTHON` 指定解释器。
+
 ### 使用视频工作流锁图和 Codex 云端拆件
 
 先用 `status <角色 ID>` 核对 `project.selectedCandidate`。若骨骼路径已经使用同一张原画，直接从缺失的阶段继续。重新导入原画或部件会让当前下游预览回到等待状态。
@@ -95,8 +112,6 @@ npm run agent -- bone actor_001 rig --plan source/rig.json
 OpenRouter 使用专用图片接口 `/api/v1/images`，模型为 `google/gemini-nano-banana-3`，已验证的上游供应商是 Google Vertex。Agent 会读取 Windows 已启用的本机回环 HTTPS 请求代理，或使用 `ANIMSTUDIO_OPENROUTER_PROXY` 指定的代理地址。需要显式指定时在启动 Agent 的 PowerShell 中设置 `$env:ANIMSTUDIO_OPENROUTER_PROXY='http://127.0.0.1:7890'`。设为 `off` 会启用直连。配置代理后，代理请求失败会在任务区报告。
 
 OpenRouter 原画默认由同一模型逐件分割。可用 `cut --provider google` 切换到 [Google Gemini 原生拆图](https://aistudio.google.com/docs/image-generation#layer-decomposition)。使用 Google API 时运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/set-gemini-key.ps1` 保存 Google AI Studio 密钥，或设置进程环境变量 `GEMINI_API_KEY`。Agent 在调用时读取密钥，工作台无需重启。
-
-Bone-2D 使用已编译的 `dist-cli/bone2d.js`。按顺序查找 `ANIMSTUDIO_BONE2D_DIR`、本机 `settings.json` 的 `bone2dDir`、工作台同级 `Bone-2D` 目录。部件检查需要 Python 和 Pillow，可通过 `ANIMSTUDIO_PYTHON` 指定解释器。
 
 ```powershell
 npm run agent -- bone actor_001 concept --prompt concept.txt --reference style-a.png --reference style-b.png --aspect 1:1
@@ -222,7 +237,7 @@ npm run agent -- bone actor_001 rig --plan rig.json
 | 能查询 OpenRouter 密钥和模型，`chat/completions` 生图返回 403 | 实跑返回 `This model is not available in your region.`。本项目走 `/api/v1/images` 及 Google Vertex 路由。用工作台任务记录和返回码确认故障发生在哪个接口。 |
 | Google 直连返回 429，配额上限为 0 | 检查该 Gemini 项目的结算及模型配额。需沿用当前 OpenRouter 流程时，拆图用 `--provider openrouter`。 |
 | OpenRouter 拆图部分超时 | 在角色 `status` 查失败的拆图任务 ID，从 `data/media/<任务 ID>/` 找已成功的同批部件。在下一份清单的对应条目加 `file`，再运行 `cut` 补缺项。 |
-| Bone-2D 或 Pillow 不可用 | 检查 `ANIMSTUDIO_BONE2D_DIR` 指向含 `dist-cli/bone2d.js` 的安装目录，并用 `ANIMSTUDIO_PYTHON` 指定含 Pillow 的解释器。 |
+| Bone-2D 或 Pillow 不可用 | 按[安装 Bone-2D](#安装-bone-2d)检查仓库路径和 `dist-cli/bone2d.js`，用 `ANIMSTUDIO_PYTHON` 指定含 Pillow 的解释器。 |
 
 搬迁时先关闭项目，复制包含 `animstudio.project.json` 的整个文件夹，再用工作台打开新位置。换电脑或 Windows 用户后须重新配置 DPAPI 加密的 OpenRouter、Gemini 和 SSH 凭据，并核对 Bone-2D、Python、FFmpeg 等本机工具。
 

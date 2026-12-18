@@ -1,5 +1,7 @@
 # 角色 Spine 制作与验收
 
+首次制作前，请按[安装说明](agent-workflow.md#安装-bone-2d)配置 [iamgatz/Bone-2D](https://github.com/iamgatz/Bone-2D)，用于生成工程、构建预览和导出 Spine 文件。
+
 可复用的[构建脚本](../scripts/spine/)和测试随工作台分发。每个项目保存自己的原画、透明拆件、角色参数和对照版本。命令和字段示例见[工作流手册](agent-workflow.md#骨骼动画)。在[同组验收](http://127.0.0.1:4317/bone-review.html?action=move)中比较动作，按项目实际角色分组。
 
 ## 从锁图到工程
