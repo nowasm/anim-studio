@@ -1,0 +1,64 @@
+#project-manager [hidden], body[data-count="0"] :is(.topbar-end,.shell) { display: none; }
+.brand, .brand > div { min-width: 0; }
+.brand-mark { flex: none; }
+#switch-project, #add-actor, #close-project {
+  display: inline-flex; align-items: center; border: 0; background: none; color: var(--ink); padding: 0;
+}
+#switch-project { max-width: min(28vw, 370px); gap: 6px; }
+#switch-project strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#switch-project svg { color: var(--blue); width: 16px; height: 16px; flex: none; }
+#switch-project:hover strong, #add-actor:hover, #close-project:hover { color: var(--blue); }
+#add-actor { border: 1px solid var(--line); border-radius: 4px; font-size: 15px; line-height: 1; padding: 1px; }
+#project-start { margin: clamp(24px, 10vh, 118px) auto 24px; }
+#project-start, #project-dialog {
+  padding: 0; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; width: min(530px, calc(100vw - 30px)); box-shadow: 0 18px 72px #0004;
+}
+#project-dialog { max-height: calc(100dvh - 34px); overflow-y: auto; }
+#project-dialog::backdrop { background: #070b12bb; }
+body:has(#project-dialog[open]) { overflow: hidden; }
+#project-manager { padding: 22px 24px; font-size: 14px; overflow-wrap: anywhere; }
+.project-header, #project-current > div, .folder-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.project-header h2 { font-size: 18px; font-weight: 600; margin: 0; }
+#close-project { height: 24px; width: 24px; color: var(--muted); }
+#project-current { margin: 17px 0; padding: 12px 14px; border: 1px solid #33465a; background: #1d2938; border-radius: 7px; }
+#unload-project { margin-top: 8px; color: var(--blue); padding: 0; font-size: 12px; border: 0; background: none; }
+#unload-project:hover { text-decoration: underline; }
+#project-current strong { font-size: 15px; }
+#project-current span { font-size: 12px; color: var(--mint); }
+#project-location, #recent-projects button span { font: 12px/1.5 var(--mono); color: var(--muted); margin-top: 5px; }
+#project-tools { display: flex; gap: 20px; margin: 12px 0 16px; border-bottom: 1px solid var(--line); }
+#project-tools button { padding: 9px 0; background: none; border: 0; color: var(--muted); border-bottom: 2px solid transparent; }
+#project-tools button[aria-pressed=true] { color: var(--blue); border-color: var(--blue); }
+#project-tools button:hover { color: var(--ink); }
+#project-manager button:disabled { cursor: wait; opacity: .55; }
+#project-manager label { display: block; font-size: 13px; margin: 0; }
+#project-manager :is(input, textarea, select) {
+  width: 100%; color: var(--ink); font: inherit; background: #10151d; border: 1px solid #394457;
+  padding: 9px 11px; border-radius: 6px; font-size: 13px; margin-top: 7px; min-width: 0;
+}
+#project-manager textarea { resize: vertical; }
+#project-manager input::placeholder, #project-manager textarea::placeholder { color: #909eb3; }
+#project-manager #project-name-field { margin-bottom: 14px; }
+#browse-project, .project-primary {
+  border: 1px solid #44556c; border-radius: 6px; background: #232e3e; padding: 8px 14px; font-size: 13px; color: var(--blue);
+}
+#browse-project { flex: none; margin-top: 7px; }
+.project-primary { display: block; margin: 18px 0 0 auto; background: var(--blue); color: #112039; border-color: var(--blue); font-weight: 600; }
+.project-primary:hover, #browse-project:hover { filter: brightness(1.12); }
+.project-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-bottom: 14px; }
+#recent-projects { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 18px; }
+#recent-projects h3 { font-size: 13px; color: var(--muted); margin: 0 0 6px; font-weight: 500; }
+#recent-projects button { display: flex; flex-direction: column; background: none; border: none; text-align: left; padding: 10px; width: 100%; border-radius: 6px; }
+#recent-projects button:hover { background: #24334a; color: var(--blue); }
+#recent-projects > div { max-height: min(25vh, 200px); overflow-y: auto; }
+.project-hint, .project-warning, .project-error { margin: 9px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+#switch-note { margin-top: 20px; }
+.project-error { color: #ffa8a8; }
+.project-warning { color: #f3ce8d; }
+@media(max-width: 900px){
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .topbar-end { flex-wrap: wrap; gap: 8px; }
+  #switch-project { max-width: 72vw; }
+  #project-manager { padding: 18px 15px; }
+}

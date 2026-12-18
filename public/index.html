@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121310">
+  <title>{{project}} · 角色动画工作台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/sequence-player.js" defer></script>
+  <script src="/frame-editor.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="boot"><strong>{{project}}</strong><span>正在加载动画工作台…</span></div>
+  </div>
+  <dialog id="jobs-dialog" class="dialog jobs-dialog" aria-labelledby="jobs-title"></dialog>
+  <dialog id="media-dialog" class="dialog media-dialog" aria-label="大图预览"></dialog>
+  <dialog id="regenerate-dialog" class="dialog regenerate-dialog" aria-labelledby="regenerate-title">
+    <form id="regenerate-form">
+      <div class="dialog-head"><h2 id="regenerate-title">重新生成视频</h2></div>
+      <div class="regenerate-content">
+        <p id="regenerate-context" class="helper"></p>
+        <label class="field" for="animation-feedback"><span>修改意见（选填）</span>
+          <textarea id="animation-feedback" name="feedback" maxlength="2000" rows="5" autofocus
+            placeholder="例如：脚底保持原位，挥击再快一点。"></textarea>
+        </label>
+        <p id="regenerate-warning" class="helper warn" hidden>生成成功后，新视频需要单独确认。若已导出，请重新导出。</p>
+        <p id="regenerate-error" class="helper warn" role="alert" hidden></p>
+        <div class="button-row regenerate-buttons">
+          <button type="button" class="button quiet" data-command="close-regenerate">取消</button>
+          <button type="submit" class="button primary">提交重新生成</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="frame-editor" class="dialog frame-editor" aria-labelledby="frame-editor-title">
+    <div class="dialog-head"><h2 id="frame-editor-title">逐帧编辑</h2><button type="button" class="button quiet" data-edit="close">关闭</button></div>
+    <div class="frame-editor-canvas">
+      <video muted playsinline hidden></video><canvas aria-label="用鼠标或手指拖动擦除像素"></canvas>
+    </div>
+    <div class="frame-editor-controls">
+      <div class="button-row">
+        <button type="button" class="button quiet" data-edit="previous">上一帧</button>
+        <output data-edit="counter" aria-live="polite">—</output>
+        <button type="button" class="button quiet" data-edit="next">下一帧</button>
+        <label class="erase-size">橡皮大小 <input type="range" data-edit="size" min="2" max="64" value="14"></label>
+        <button type="button" class="button quiet" data-edit="undo">撤销当前帧笔画</button>
+      </div>
+      <input type="range" data-edit="timeline" aria-label="定位视频帧" min="1" max="1" value="1">
+      <p class="helper" data-edit="help">拖动擦除像素。保存会生成一版待确认的视频。</p>
+      <p class="helper warn" data-edit="error" role="alert" hidden></p>
+      <div class="button-row regenerate-buttons"><button type="button" class="button primary" data-edit="save">保存修改</button></div>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

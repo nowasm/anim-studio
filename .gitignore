@@ -1,0 +1,27 @@
+/node_modules/
+# Keep all local project formats and machine settings out of the studio checkout.
+/data/
+/exports/
+/projects/
+/AnimStudioProjects/
+/.animstudio/
+/.unity-monster-import/
+/examples/ref/
+/examples/char/
+/examples/spine/recipes/
+/references/
+/spine/recipes/
+/archive/
+/catalog.json
+/skills.json
+/reviews.json
+/animstudio.project.json
+/settings.json
+/projects.json
+*.dpapi
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+*.pyc

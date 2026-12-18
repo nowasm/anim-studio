@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{project}} · Nano Banana 3 vs Codex 原画对比</title>
+  <link rel="stylesheet" href="/art-compare.css">
+  <style>
+    .group-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .group-bar button { border: 1px solid #354155; background: #1a212e; color: #b7c4d8; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+    .group-bar button[aria-pressed="true"] { background: #243b36; border-color: #8ce0ba; color: #8ce0ba; }
+    .roster { max-height: 76vh; overflow-y: auto; }
+    .role { text-align: left; }
+    .role small { display: block; opacity: .72; font-size: 11px; }
+    .canvas { min-height: 360px; display: grid; place-items: center; }
+    .canvas .empty-note { color: #95a4ba; font-size: 13px; padding: 24px; text-align: center; }
+    .meta-line { margin: 4px 0 0; color: #95a4ba; font-size: 13px; }
+  </style>
+  <script src="/art-compare.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="page-header">
+      <div>
+        <p class="project-name" lang="en">{{project}}</p>
+        <h1>Nano Banana 3 vs Codex 原画对比</h1>
+      </div>
+      <a class="return-link" href="/?path=bone">返回工作台 <span aria-hidden="true">↗</span></a>
+    </header>
+    <div id="group-bar" class="group-bar" role="tablist" aria-label="角色分组筛选"></div>
+    <main class="workspace">
+      <nav class="roster" aria-label="选择角色" id="roster"></nav>
+      <section class="comparison" aria-labelledby="character-name">
+        <header class="comparison-header">
+          <div>
+            <h2 id="character-name" aria-live="polite">读取中…</h2>
+            <p id="character-meta" class="meta-line"></p>
+          </div>
+          <div class="modes" role="group" aria-label="对比方式">
+            <button type="button" data-mode="pair" aria-pressed="true">并排</button>
+            <button type="button" data-mode="split" aria-pressed="false">滑动对比</button>
+          </div>
+        </header>
+        <div id="pair" class="pair">
+          <figure>
+            <figcaption><span>Nano Banana 3（骨骼路径）</span><a id="open-before" target="_blank" rel="noopener">打开原图 <span aria-hidden="true">↗</span></a></figcaption>
+            <div class="canvas"><img id="before" alt=""><span id="before-empty" class="empty-note" hidden>等待 Nano Banana 3 生成…</span></div>
+          </figure>
+          <figure>
+            <figcaption><span class="revised">Codex（序列帧路径）</span><a id="open-after" target="_blank" rel="noopener">打开原图 <span aria-hidden="true">↗</span></a></figcaption>
+            <div class="canvas"><img id="after" alt=""><span id="after-empty" class="empty-note" hidden>等待 Codex 生成…</span></div>
+          </figure>
+        </div>
+        <div id="split" class="split" hidden>
+          <div class="split-labels"><span>Nano Banana 3</span><span class="revised">Codex</span></div>
+          <div class="canvas swipe" id="swipe">
+            <img id="split-after" alt="">
+            <div class="swipe-before"><img id="split-before" alt=""></div>
+            <div class="divider" aria-hidden="true"><span>‹ ›</span></div>
+          </div>
+          <label class="slider"><span>分界位置</span><input id="position" type="range" min="0" max="100" value="50"></label>
+        </div>
+        <p id="load-error" class="load-error" role="status" hidden>无法同步工作台进度，请刷新页面重试。</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

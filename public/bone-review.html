@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>骨骼动作验收 · {{project}}</title>
+  <link rel="icon" type="image/svg+xml" href="/studio-icon.svg">
+  <link rel="stylesheet" href="/bone-review.css">
+  <script type="module" src="/bone-review.js"></script>
+</head>
+<body>
+  <header>
+    <a id="back" href="/?path=bone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l-7 7 7 7M3 12h18"/></svg>工作台</a>
+    <h1>骨骼动作验收</h1>
+    <label class="group"><select id="group" aria-label="怪物分组"></select></label>
+    <small id="load" role="status">正在读取</small>
+  </header>
+  <main>
+    <div class="controls">
+      <div class="actions" role="group" aria-label="切换动作">
+        <button data-motion="idle">待机</button><button data-motion="move">跑步</button>
+        <button data-motion="attack" aria-pressed="true">攻击</button><button data-motion="hit">受击</button>
+      </div>
+      <div class="transport">
+        <button id="play" aria-label="暂停" title="播放或暂停（空格）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4v16M17 4v16"/></svg>
+        </button>
+        <button id="prev" aria-label="上一帧" title="上一帧（向左键）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button>
+        <button id="next" aria-label="下一帧" title="下一帧（向右键）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+        <select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select>
+      </div>
+      <button id="impact" title="暂停在各自的出手时间">出手定格</button>
+      <button id="waist" aria-pressed="false" hidden title="同时放大两版的腰腹与髋部">腰腹特写</button>
+      <button id="phase" aria-pressed="true" hidden title="让两版在相同的步态阶段播放，关闭可对比实际速度">同步进度</button>
+      <button id="versions" aria-pressed="false" hidden>版本对照</button>
+      <button id="art" aria-pressed="false">对照原画</button>
+      <div id="roles" role="group" aria-label="切换对照角色" hidden></div>
+      <div class="timeline">
+        <div class="rail">
+          <span id="marker" hidden></span>
+          <input id="time" type="range" min="0" max="1000" value="0" step="1" aria-label="播放位置">
+        </div>
+        <output id="readout" for="time">0.00 / 0.00 s</output>
+      </div>
+      <div class="split-controls" hidden>
+        <button id="original" title="只看锁定原画">原画</button>
+        <input type="range" min="0" max="100" id="split" value="50" aria-label="原画显示比例">
+        <button id="assembled" title="只看绑定后的静止姿势">拆件复原</button>
+      </div>
+    </div>
+    <div class="wall" id="wall"></div>
+    <p id="error" role="alert" hidden></p>
+    <footer><span id="timing"></span><span id="hint">点击角色打开工程与导出包</span></footer>
+  </main>
+  <template id="actor">
+    <article>
+      <a class="inspect">
+        <div class="stage"><img alt=""><span class="note"></span></div>
+        <div class="caption"><small class="idx"></small><strong></strong><small class="stamp"></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></div>
+      </a>
+    </article>
+  </template>
+</body>
+</html>

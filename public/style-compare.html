@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{project}} · 原画画风统一与细节简化前后对比</title>
+  <link rel="stylesheet" href="/style-compare.css">
+  <script src="/style-compare.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>{{project}} · 原画优化前后对比</h1>
+      <p class="sub" id="status-line">正在读取对比进度…</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn primary" id="copy-decisions">复制审阅意见</button>
+      <a class="btn" href="/art-gallery.html?path=bone&status=approved">原画总览 ↗</a>
+      <a class="btn" href="/pool.html">候选池 ↗</a>
+      <a class="btn" href="/?path=bone">工作台 ↗</a>
+    </div>
+  </header>
+
+  <section class="ref-strip-wrap" hidden>
+    <div class="ref-strip-head"><strong></strong><span></span></div>
+    <div class="ref-strip"></div>
+  </section>
+
+  <div class="toolbar-wrap">
+    <div class="toolbar">
+      <div class="filter-group" id="group-filters"></div>
+      <div class="toolbar-right">
+        <div class="seg" role="group" aria-label="对比模式">
+          <span class="seg-label">对比模式</span>
+          <button type="button" class="seg-btn" data-mode="side" aria-pressed="true">并排对比</button>
+          <button type="button" class="seg-btn" data-mode="slider" aria-pressed="false">滑块拉帘</button>
+          <button type="button" class="seg-btn" data-mode="blink" aria-pressed="false">点击切换</button>
+        </div>
+        <div class="seg" role="group" aria-label="画布背景">
+          <span class="seg-label">背景</span>
+          <button type="button" class="seg-btn" data-bg="checker" aria-pressed="true">棋盘格</button>
+          <button type="button" class="seg-btn" data-bg="dark" aria-pressed="false">深底</button>
+          <button type="button" class="seg-btn" data-bg="light" aria-pressed="false">浅底</button>
+        </div>
+        <div class="seg" role="group" aria-label="审阅筛选">
+          <span class="seg-label">审阅</span>
+          <button type="button" class="seg-btn" data-dec-filter="all" aria-pressed="true">全部</button>
+          <button type="button" class="seg-btn" data-dec-filter="pending" aria-pressed="false">待决定</button>
+          <button type="button" class="seg-btn" data-dec-filter="after" aria-pressed="false">用新版</button>
+          <button type="button" class="seg-btn" data-dec-filter="before" aria-pressed="false">留原版</button>
+          <button type="button" class="seg-btn" data-dec-filter="redo" aria-pressed="false">需重修</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main id="compare-root" data-mode="side" data-bg="checker">
+    <div id="compare-grid" class="compare-grid"></div>
+  </main>
+
+  <dialog id="zoom-dlg">
+    <div class="dlg-head">
+      <div>
+        <strong id="dlg-title"></strong>
+        <div class="dlg-sub" id="dlg-sub"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="dlg-prev">← 上一张</button>
+        <button type="button" class="btn" id="dlg-next">下一张 →</button>
+        <button type="button" class="btn" id="dlg-mode-toggle">切换为滑块拉帘</button>
+        <button type="button" class="btn" data-dlg-dec="after">采用新版</button>
+        <button type="button" class="btn" data-dlg-dec="before">保留原版</button>
+        <button type="button" class="btn danger" data-dlg-dec="redo">需重修</button>
+        <button type="button" class="btn" id="dlg-close">关闭</button>
+      </div>
+    </div>
+    <div class="dlg-body" id="dlg-body"></div>
+    <div class="dlg-foot">
+      <div id="dlg-notes"></div>
+      <span id="dlg-index"></span>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151819">
+  <title>{{project}} · 塔防动作试场</title>
+  <link rel="stylesheet" href="/tower-test.css">
+  <script type="module" src="/tower-test.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="identity"><span class="brand" lang="en">{{project}}</span><span>动画工作台</span></div>
+      <a class="back" href="/">← 返回工作台</a>
+    </header>
+
+    <section class="intro" aria-labelledby="title">
+      <div><h1 id="title">塔防动作试场</h1><p>从跑步入场到普攻冷却，在同一战场检查四个动作的衔接。</p></div>
+      <output class="clip-count" id="clip-count" aria-live="polite">正在读取动作</output>
+    </section>
+
+    <div class="workarea">
+      <section class="field" aria-label="战场预览">
+        <div class="arena" id="arena">
+          <div class="arena-header" aria-hidden="true"><span class="arena-name"><i></i> 下水道防线</span><span>← 进场方向</span></div>
+          <div class="guide" aria-hidden="true" hidden><span>脚底基线</span></div>
+          <div class="defense">
+            <div class="tower" aria-hidden="true"><span class="tower-base"></span><span class="tower-body"></span><span class="tower-head"></span><span class="tower-port"></span></div>
+            <div class="defense-health">
+              <div><span>防御塔</span><output id="health-value" aria-label="防御塔生命值">100</output></div>
+              <progress id="health" aria-label="防御塔生命值" max="100" value="100"></progress>
+            </div>
+          </div>
+          <div class="actor" id="actor" hidden>
+            <div class="shadow" aria-hidden="true"></div>
+            <canvas id="monster" width="384" height="384" aria-label="怪物动作画面"></canvas>
+            <div id="actor-label" class="actor-label" aria-hidden="true"></div>
+          </div>
+          <p class="scene-notice" id="scene-notice" role="status">正在加载怪物…</p>
+        </div>
+
+        <div class="transport" aria-label="播放控制">
+          <button class="primary" id="play" type="button" disabled>▶ 开始演示</button>
+          <button id="restart" type="button" disabled>↺ 重开</button>
+          <button class="hit-button" id="hit" type="button" disabled>触发受击</button>
+          <label class="speed">倍速<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label>
+        </div>
+        <div class="options" aria-label="演示选项">
+          <label><input type="checkbox" id="auto-hit" checked> 模拟塔的攻击</label>
+          <label><input type="checkbox" id="repeat" checked> 循环演示</label>
+          <label><input type="checkbox" id="show-guide"> 显示脚底基线</label>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="动作状态与记录">
+        <div class="telemetry">
+          <div class="current">
+            <span class="label">当前动作</span>
+            <strong id="phase">载入中</strong>
+          </div>
+          <div class="phase-list" aria-label="四个动作">
+            <span data-phase="move">奔跑</span><span data-phase="attack">普攻</span><span data-phase="idle">待机</span><span data-phase="hit">受击</span>
+          </div>
+          <dl class="readouts">
+            <div><dt>源视频帧率</dt><dd id="fps">—</dd></div>
+            <div><dt>当前帧</dt><dd id="frame">—</dd></div>
+            <div><dt>普攻冷却</dt><dd id="cooldown">—</dd></div>
+          </dl>
+        </div>
+        <div class="events">
+          <header><h2>动作记录</h2><span id="clock">0.0 s</span></header>
+          <ol id="events" aria-label="近期动作记录"></ol>
+        </div>
+      </aside>
+    </div>
+
+    <section class="cast" aria-labelledby="cast-title">
+      <h2 id="cast-title">选择怪物</h2>
+      <div class="roster" id="roster" role="group" aria-label="可演示的怪物"></div>
+    </section>
+  </main>
+</body>
+</html>

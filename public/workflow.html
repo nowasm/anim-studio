@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/studio-icon.svg" type="image/svg+xml">
+  <title>{{project}} · 角色制作工作台</title>
+  <link rel="stylesheet" href="/workflow.css">
+  <link rel="stylesheet" href="/skill.css">
+  <link rel="stylesheet" href="/projects.css">
+  <script src="/projects.js" defer></script>
+  <script src="/sequence-player.js" defer></script>
+  <script src="/workflow.js" type="module"></script>
+</head>
+<body data-count="{{count}}">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 21V11l9-5 9 5v10l-9 5-9-5Zm0-10 9 5 9-5m-9 5v10m-4-17 9 5"/></svg></span><div class="project-brand">
+      <button type="button" id="switch-project" title="管理与切换项目" aria-haspopup="dialog"><strong>{{project}}</strong><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+      <span>角色制作工作台</span></div></div>
+    <div class="topbar-end"><a class="topbar-gallery" href="/pool.html">原画候选池</a><a class="topbar-gallery" href="/art-gallery.html">原画总览</a><a href="/art-compare.html" target="_blank" rel="noopener">双版对比 ↗</a><a href="/tower-test.html" target="_blank" rel="noopener">塔防试场 ↗</a><span class="connection" id="connection" role="status">正在读取进度</span></div>
+  </header>
+  <section id="project-start" hidden aria-label="开始使用工作台"></section>
+  <dialog id="project-dialog" aria-labelledby="project-title"></dialog>
+  <section id="project-manager" hidden>
+    <header class="project-header">
+      <h2 id="project-title">项目管理</h2>
+      <button id="close-project" type="button" aria-label="关闭项目管理"><svg viewBox="0 0 20 20"><path d="m5 5 10 10m0-10-10 10"/></svg></button>
+    </header>
+    <div id="project-current" hidden>
+      <div><strong id="project-name"></strong><span id="project-count"></span></div>
+      <p id="project-location"></p>
+      <button type="button" id="unload-project">关闭当前项目</button>
+    </div>
+    <p class="project-warning" role="status" hidden></p>
+    <nav id="project-tools" aria-label="项目操作">
+      <button type="button" data-op="open">打开项目</button>
+      <button type="button" data-op="create">新建项目</button>
+      <button type="button" data-op="add-character" hidden>添加角色</button>
+    </nav>
+    <form id="folder-form">
+      <label id="project-name-field" hidden>项目名称<input name="name" maxlength="80" autocomplete="off" placeholder="输入新项目名称"></label>
+      <label for="project-folder" id="folder-label">项目文件夹</label>
+      <div class="folder-row"><input id="project-folder" name="folder" spellcheck="false" autocomplete="off"><button type="button" id="browse-project" hidden>浏览…</button></div>
+      <p id="folder-hint" class="project-hint"></p>
+      <button class="project-primary" type="submit">打开</button>
+    </form>
+    <form id="actor-form" hidden>
+      <div class="project-pair">
+        <label>角色名称<input name="name" placeholder="请输入名称" required maxlength="80"></label>
+        <label>角色 ID<input name="id" placeholder="自动分配" spellcheck="false"></label>
+        <label>分组<select name="groupId"></select></label>
+        <label>定位<input name="role" placeholder="普通角色"></label>
+      </div>
+      <label>角色描述<textarea name="brief" rows="3" maxlength="2000" placeholder="可填写外观、武器和动作要求"></textarea></label>
+      <button class="project-primary" type="submit">添加角色</button>
+    </form>
+    <p class="project-error" role="alert" hidden></p>
+    <section id="recent-projects" hidden><h3>最近打开</h3><div></div></section>
+    <p class="project-hint" id="switch-note">切换项目会同步刷新其他工作台页面，请先保存修改。</p>
+  </section>
+  <div class="shell">
+    <aside class="sidebar" aria-label="角色清单">
+      <div class="sidebar-head"><h2>角色清单</h2><div class="sidebar-head-meta"><span id="character-count"></span><button id="add-actor" type="button" aria-label="添加角色" title="添加角色">＋</button><a class="sidebar-gallery-link" href="/art-gallery.html" title="网格总览全部角色原画">总览</a></div></div>
+      <nav id="characters" aria-label="角色"></nav>
+    </aside>
+    <main id="workspace" data-path="sequence">
+      <div class="heading">
+        <div><p class="character-id" id="role-id"></p><h1 id="role-name">读取角色进度</h1><p class="subhead" id="role-type"></p></div>
+        <div class="review-mark" id="review-mode">只读预览</div>
+      </div>
+      <nav class="path-switch" aria-label="动画制作路径">
+        <button type="button" data-path="sequence" aria-pressed="true"><span class="route-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg></span><span><strong>视频序列帧</strong><small>Codex · H3 · FFmpeg</small></span></button>
+        <button type="button" data-path="bone" aria-pressed="false"><span class="route-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="12" cy="10.5" r="2.5"/><circle cx="20" cy="5" r="2.5"/><path d="m6.9 16.2 3.4-3.9m3.8-3.2 3.8-2.7m-4.4 6.2 4.6 6"/></svg></span><span><strong>骨骼动画</strong><small>云端拆件 · Bone-2D</small></span></button>
+        <button type="button" data-path="skill" aria-pressed="false"><span class="route-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8l1-7z"/></svg></span><span><strong>技能配置</strong><small>普攻规划 · H3 特效 · 预览</small></span></button>
+      </nav>
+      <section id="skill-workspace" aria-label="普通攻击配置" hidden></section>
+      <div id="pipeline"></div>
+      <div class="review-layout">
+        <div id="hero"></div>
+        <aside class="panel activity" aria-label="Agent 任务">
+          <div class="panel-head"><h2>Agent 任务</h2><span id="task-indicator"></span></div>
+          <div id="activity"></div>
+        </aside>
+      </div>
+      <div id="previews"></div>
+      <p class="load-error" id="error" role="alert" hidden></p>
+    </main>
+  </div>
+  <dialog id="asset-dialog">
+    <div class="panel-head"><h2 id="dialog-title"></h2><button type="button" id="close-dialog">关闭</button></div>
+    <div class="dialog-body checker"><img id="dialog-image" alt=""></div>
+  </dialog>
+</body>
+</html>

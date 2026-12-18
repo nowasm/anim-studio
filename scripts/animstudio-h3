@@ -1,0 +1,66 @@
+#!/bin/sh
+set -eu
+
+comfy_root=${ANIMSTUDIO_COMFY_ROOT:-"$HOME/ComfyUI"}
+python=${ANIMSTUDIO_COMFY_PYTHON:-"$HOME/miniconda3/bin/python"}
+port=${ANIMSTUDIO_COMFY_PORT:-6006}
+service_dir="$HOME/.cache/animstudio/comfyui"
+launcher_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+case "$port" in
+    ''|*[!0-9]*) echo "Invalid ComfyUI port." >&2; exit 1 ;;
+esac
+if [ ! -x "$python" ] || [ ! -f "$comfy_root/main.py" ]; then
+    echo "Existing ComfyUI installation or Python environment is unavailable: $comfy_root ($python)" >&2
+    exit 1
+fi
+export PATH="$(dirname -- "$python"):$PATH"
+export ANIMSTUDIO_COMFY_URL="http://127.0.0.1:$port"
+export ANIMSTUDIO_COMFY_WORKFLOW="${ANIMSTUDIO_COMFY_WORKFLOW:-"$comfy_root/user/default/workflows/monster_h3_api_template.json"}"
+
+healthy() {
+    curl --noproxy '*' --fail --silent --max-time 2 "$ANIMSTUDIO_COMFY_URL/system_stats" >/dev/null
+}
+
+ensure_service() {
+    if healthy; then return; fi
+    umask 077
+    mkdir -p -- "$service_dir"
+    exec 9>"$service_dir/start.lock"
+    if ! flock -w 120 9; then
+        echo "Timed out waiting for ComfyUI startup lock." >&2
+        exit 1
+    fi
+    if ! healthy; then
+        pid=$(cat "$service_dir/server.pid" 2>/dev/null || :)
+        case "$pid" in
+            ''|*[!0-9]*) pid='' ;;
+        esac
+        if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null +            || [ "$(readlink "/proc/$pid/cwd" 2>/dev/null || :)" != "$comfy_root" ]; then
+            (
+                cd -- "$comfy_root"
+                exec nohup "$python" main.py --listen 127.0.0.1 --port "$port" 9>&-
+            ) </dev/null >>"$service_dir/server.log" 2>&1 &
+            pid=$!
+            printf '%s\n' "$pid" >"$service_dir/server.pid"
+        fi
+        attempt=0
+        until healthy; do
+            if [ "$attempt" -ge 90 ] || ! kill -0 "$pid" 2>/dev/null; then
+                echo "ComfyUI could not start. Check $service_dir/server.log." >&2
+                exit 1
+            fi
+            sleep 1
+            attempt=$((attempt + 1))
+        done
+    fi
+    exec 9>&-
+}
+
+if [ "${1:-}" != '--check' ]; then
+    ensure_service
+fi
+if [ "${1:-}" = '--start' ]; then
+    exit 0
+fi
+exec "$python" "$launcher_dir/animstudio-h3.py" "$@"

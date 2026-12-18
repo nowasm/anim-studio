@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{project}} · 原画候选池</title>
+  <style>
+    :root { --bg:#10131a; --panel:#1a1f29; --line:#313947; --ink:#f1f4fa; --muted:#9fb0c8; --mint:#9ee1c0; --blue:#9cc5ff; --danger:#f28b82; --gold:#f0c97a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; }
+    header { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 24px; background:#141820; border-bottom:1px solid var(--line); }
+    header h1 { margin:0; font-size:18px; }
+    header .sub { color:var(--muted); font-size:12px; margin-top:2px; }
+    .actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .btn, a.btn { border:1px solid var(--line); background:#222a38; color:var(--ink); padding:6px 12px; border-radius:6px; font-size:12px; text-decoration:none; cursor:pointer; }
+    .btn:hover, a.btn:hover { border-color:var(--mint); }
+    .btn.primary { background:#233d37; border-color:var(--mint); color:var(--mint); }
+    .btn.danger { background:#3a2024; border-color:#8a454d; color:#ffb4b4; }
+    .btn.danger:hover { border-color:var(--danger); background:#4b262b; }
+    main { max-width:1680px; margin:0 auto; padding:18px 24px 48px; }
+    .section-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:16px 0 10px; }
+    .section-title h2 { margin:0; font-size:15px; }
+    .section-title span { color:var(--muted); font-size:12px; }
+    .refs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:22px; }
+    .ref-card { background:var(--panel); border:1px solid #446057; border-radius:8px; overflow:hidden; }
+    .checker {
+      background-color:#262e3d;
+      background-image:linear-gradient(45deg,#333e5266 25%,transparent 25%,transparent 75%,#333e5266 75%),linear-gradient(45deg,#333e5266 25%,transparent 25%,transparent 75%,#333e5266 75%);
+      background-position:0 0,12px 12px; background-size:24px 24px;
+    }
+    .thumb { aspect-ratio:1; display:grid; place-items:center; cursor:zoom-in; padding:6px; position:relative; }
+    .thumb img { width:100%; height:100%; object-fit:contain; display:block; }
+    .ref-card .cap { padding:8px 10px; font-size:12px; display:flex; justify-content:space-between; color:var(--mint); }
+    .filter-rows { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+    .filters { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+    .filter-label { color:var(--muted); font-size:11px; margin-right:4px; }
+    .pill { border:1px solid var(--line); background:#1b2230; color:var(--muted); border-radius:999px; padding:5px 12px; font-size:12px; cursor:pointer; }
+    .pill:hover { border-color:var(--blue); color:var(--ink); }
+    .pill[aria-pressed="true"] { background:#233d37; border-color:var(--mint); color:var(--mint); }
+    .pill.pill-drop[aria-pressed="true"] { background:#3a2024; border-color:var(--danger); color:#ffb4b4; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(226px, 1fr)); gap:12px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; }
+    .card.has-group { border-color:var(--group-color); }
+    .card.is-selected { box-shadow:inset 0 0 0 1px #9ee1c033; }
+    .card.tag-drop { opacity:.46; border-color:#7d3a41; }
+    .card.tag-drop .thumb img { filter:saturate(.35); }
+    .card-head { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 9px; font-size:12px; border-bottom:1px solid #262e3d; }
+    .card-head strong { font-family:"Cascadia Mono",Consolas,monospace; white-space:nowrap; }
+    .card-badge { font-size:10px; padding:2px 6px; border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px; }
+    .card-badge.avail { background:#1c2d29; color:var(--mint); border:1px solid #355d51; }
+    .card-badge.selected { background:#202f46; color:var(--blue); border:1px solid #426494; }
+    .card-badge.approved { background:#1e362c; color:var(--mint); border:1px solid #417660; }
+    .card-badge.drop { background:#3a2024; color:#ffb4b4; border:1px solid #7d3a41; }
+    .card-roster { padding:4px 9px; font-size:11px; color:var(--blue); background:#161d29; border-bottom:1px solid #262e3d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-seed { padding:5px 9px; font-size:11px; color:var(--muted); min-height:30px; }
+    .tag-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; padding:6px 8px 8px; border-top:1px solid #262e3d; margin-top:auto; }
+    .tag-btn { border:1px solid #303a4b; background:#151a24; color:#a9b7cb; border-radius:4px; padding:4px 0; font-size:11px; cursor:pointer; }
+    .tag-btn:hover { border-color:var(--blue); color:var(--ink); }
+    .tag-btn.active { background:#233d37; border-color:var(--mint); color:#fff; font-weight:600; }
+    .tag-btn.drop-btn.active { background:#4b2328; border-color:var(--danger); color:#ffd2d2; }
+    .empty-box { color:var(--muted); font-size:12px; text-align:center; padding:16px; }
+    dialog { width:min(920px, calc(100% - 28px)); background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:0; }
+    dialog::backdrop { background:#090c14db; }
+    .dlg-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); }
+    .dlg-actions { display:flex; align-items:center; gap:8px; }
+    .dlg-body { display:grid; place-items:center; max-height:80vh; padding:12px; }
+    .dlg-body img { max-width:100%; max-height:76vh; object-fit:contain; }
+    @media (max-width:860px) { .refs { grid-template-columns:repeat(2, 1fr); } }
+  </style>
+  <script src="/pool.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Codex 自由设计 · 原画候选池</h1>
+      <div class="sub" id="status-line">读取进度中…</div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="copy-plan">复制筛选/淘汰清单</button>
+      <a class="btn" href="/style-compare.html">优化对比 ↗</a>
+      <a class="btn" href="/art-gallery.html">原画总览 ↗</a>
+      <a class="btn" href="/?path=bone">返回工作台 ↗</a>
+    </div>
+  </header>
+  <main>
+    <div class="section-title" id="reference-title" hidden><h2></h2><span>按项目参考图筛选</span></div>
+    <section class="refs"></section>
+
+    <div class="section-title"><h2>Codex 自由创作候选池（支持筛选可用候选、实时同步原画总览的已选与淘汰状态）</h2><span id="summary-counts"></span></div>
+    <div class="filter-rows" id="filters"></div>
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <dialog id="dlg">
+    <div class="dlg-head">
+      <strong id="dlg-title"></strong>
+      <div class="dlg-actions">
+        <button type="button" class="btn danger" id="dlg-drop" hidden>标记废弃</button>
+        <button type="button" class="btn" id="dlg-close">关闭</button>
+      </div>
+    </div>
+    <div class="dlg-body checker"><img id="dlg-img" alt=""></div>
+  </dialog>
+</body>
+</html>

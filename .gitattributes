@@ -1,0 +1,3 @@
+# H3 runs on the remote Linux host even when the workbench is on Windows.
+scripts/animstudio-h3 text eol=lf
+scripts/animstudio-h3.py text eol=lf

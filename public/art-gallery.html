@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{project}} · 角色原画总览</title>
+  <link rel="stylesheet" href="/art-gallery.css">
+  <script src="/art-gallery.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="brand-link" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 21V11l9-5 9 5v10l-9 5-9-5Zm0-10 9 5 9-5m-9 5v10m-4-17 9 5"/></svg>
+        </span>
+        <div>
+          <strong>{{project}}</strong>
+          <span>角色原画总览</span>
+        </div>
+      </a>
+    </div>
+    <div class="topbar-end">
+      <a class="nav-pill" href="/">← 返回工作台</a>
+      <a class="nav-pill" href="/style-compare.html">优化对比 ↗</a>
+      <a class="nav-pill" href="/pool.html">候选池 ↗</a>
+      <a href="/tower-test.html" target="_blank" rel="noopener">塔防试场 ↗</a>
+      <span class="connection" id="connection" role="status">正在读取进度</span>
+    </div>
+  </header>
+
+  <div class="toolbar-wrap">
+    <div class="toolbar" role="region" aria-label="原画总览筛选与视图设置">
+      <div class="toolbar-row">
+        <div class="toolbar-left">
+          <nav class="group-filters" id="group-filters" aria-label="怪物分组筛选"></nav>
+          <span class="summary-count" id="summary-count">正在加载…</span>
+        </div>
+        <div class="toolbar-controls">
+          <div class="control-group" role="group" aria-label="原画审核状态筛选">
+            <span class="control-label">状态</span>
+            <button type="button" class="seg-btn" data-status="all" aria-pressed="true">全部</button>
+            <button type="button" class="seg-btn" data-status="active" aria-pressed="false">保留</button>
+            <button type="button" class="seg-btn" data-status="approved" aria-pressed="false">已通过</button>
+            <button type="button" class="seg-btn" data-status="new" aria-pressed="false">新补选</button>
+            <button type="button" class="seg-btn" data-status="rejected" aria-pressed="false">已淘汰</button>
+          </div>
+          <button type="button" class="toggle-btn" id="copy-rejected" hidden title="复制当前标记为淘汰的原画清单">复制淘汰清单</button>
+          <div class="control-group" role="group" aria-label="原画来源">
+            <span class="control-label">来源</span>
+            <button type="button" class="seg-btn" data-path="bone" aria-pressed="true">骨骼原画</button>
+            <button type="button" class="seg-btn" data-path="sequence" aria-pressed="false">序列帧原画</button>
+          </div>
+          <div class="control-group" role="group" aria-label="每行显示数量">
+            <span class="control-label">每行</span>
+            <button type="button" class="seg-btn" data-cols="3" aria-pressed="false">3</button>
+            <button type="button" class="seg-btn" data-cols="4" aria-pressed="true">4</button>
+            <button type="button" class="seg-btn" data-cols="5" aria-pressed="false">5</button>
+            <button type="button" class="seg-btn" data-cols="7" aria-pressed="false">7</button>
+          </div>
+          <div class="control-group" role="group" aria-label="画布背景">
+            <span class="control-label">背景</span>
+            <button type="button" class="seg-btn" data-bg="checker" aria-pressed="true">棋盘格</button>
+            <button type="button" class="seg-btn" data-bg="dark" aria-pressed="false">深底</button>
+            <button type="button" class="seg-btn" data-bg="light" aria-pressed="false">浅底</button>
+          </div>
+          <button type="button" class="toggle-btn" id="baseline-toggle" aria-pressed="false" title="在画布 85% 高度处显示统一脚底基线，便于对比体型和站位">85% 基线</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main id="gallery-root" class="gallery-root" data-bg="checker" data-baseline="false">
+    <div id="groups-container" class="groups-container">
+      <div class="loading-state">正在读取角色原画…</div>
+    </div>
+    <p class="load-error" id="error" role="alert" hidden></p>
+  </main>
+
+  <dialog id="asset-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <div class="dialog-title-wrap">
+        <p class="dialog-group" id="dialog-group"></p>
+        <h2 id="dialog-title"></h2>
+        <p class="dialog-meta" id="dialog-meta"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-btn reject-btn" id="dialog-reject" title="标记该原画为淘汰或取消淘汰">淘汰</button>
+        <button type="button" class="dialog-btn" id="dialog-prev" title="上一张 (←)">← 上一张</button>
+        <button type="button" class="dialog-btn" id="dialog-next" title="下一张 (→)">下一张 →</button>
+        <a class="dialog-btn" id="dialog-workbench" href="/">在工作台打开 ↗</a>
+        <a class="dialog-btn" id="dialog-download" download href="">PNG ↓</a>
+        <button type="button" class="dialog-btn close" id="close-dialog" title="关闭 (Esc)">关闭</button>
+      </div>
+    </div>
+    <div class="dialog-body" id="dialog-stage">
+      <div class="dialog-stage-inner">
+        <img id="dialog-image" alt="">
+        <div class="baseline-line" aria-hidden="true"><span>85% 基线</span></div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <p id="dialog-brief"></p>
+      <span class="dialog-index" id="dialog-index"></span>
+    </div>
+  </dialog>
+</body>
+</html>

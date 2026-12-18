@@ -1,0 +1,19 @@
+{
+  "name": "animstudio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "agent": "node scripts/character-agent.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "sharp": "0.35.5",
+    "undici": "7.30.5"
+  }
+}

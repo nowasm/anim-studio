@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{project}} · 怪物动作对比</title><link rel="stylesheet" href="impact-review.css"></head>
+<body><main>
+<header><div><span class="brand">{{project}} &nbsp; / &nbsp; ANIMSTUDIO</span><h1>怪物动作对比</h1></div><nav><select id="backdrop" aria-label="比较底色"><option value="#303c47">默认底色</option><option value="#d6d8d7">浅灰底色</option><option value="#17191c">深灰底色</option></select><a id="studio">打开工作台 ↗</a><a id="zip">下载本角色图集 ↓</a></nav></header>
+<div class="bar"><div class="tools"><button id="prev" title="上一只" aria-label="上一只">‹</button><select aria-label="选择角色" id="role"></select><button id="next" title="下一只" aria-label="下一只">›</button></div>
+<div class="tools" id="tabs"><button data-id="attack">攻击</button><button data-id="idle">待机</button><button data-id="move">移动</button><button data-id="hit">受击</button><button data-id="art">原画</button><button data-id="color">四动作对色</button></div></div>
+<section id="single"><figure><figcaption>调整前</figcaption><canvas width="584" height="584" id="before"></canvas></figure><figure><figcaption>调整后</figcaption><canvas width="584" height="584" id="after"></canvas><b id="marker">命中</b></figure></section>
+<div id="colors" hidden>
+  <div class="row"><span>同底色</span><button data-view="idle">待机</button><button data-view="move">移动</button><button data-view="attack">攻击</button><button data-view="hit">受击</button></div>
+  <div class="row samples"><strong>调整前</strong><canvas aria-label="调整前待机" width="292" height="292" id="color0idle"></canvas><canvas aria-label="调整前移动" width="292" height="292" id="color0move"></canvas><canvas aria-label="调整前攻击" width="292" height="292" id="color0attack"></canvas><canvas aria-label="调整前受击" width="292" height="292" id="color0hit"></canvas></div>
+  <div class="row samples"><strong>调整后</strong><canvas aria-label="调整后待机" width="292" height="292" id="color1idle"></canvas><canvas aria-label="调整后移动" width="292" height="292" id="color1move"></canvas><canvas aria-label="调整后攻击" width="292" height="292" id="color1attack"></canvas><canvas aria-label="调整后受击" width="292" height="292" id="color1hit"></canvas></div>
+</div>
+<div id="controls">
+<div class="bar"><div class="tools"><button id="play" class="hot">暂停</button><button id="left" aria-label="上一帧">−1 帧</button><button id="right" aria-label="下一帧">+1 帧</button><select id="speed" aria-label="播放速度"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select><button id="align" aria-pressed="true" title="仅移动左侧旧版预览，关闭后查看原始构图" hidden>对齐脚底</button></div><output id="frame"></output><button id="peak">定位命中</button></div>
+<div id="timeline"></div></div>
+<div class="note"><strong id="kind"></strong><span id="note"></span></div>
+<footer><b id="review-count"></b> 个角色　 /　 12 FPS　 /　 2048 × 2048 <span>空格播放或暂停　← → 逐帧　↑ ↓ 切换角色</span></footer>
+</main><script src="impact-review.js"></script></body></html>
