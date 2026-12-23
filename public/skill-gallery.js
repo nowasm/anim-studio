@@ -1,22 +1,27 @@
-import { assetFor, effectUrl, isBullet, materialReady, modes, timing } from './skill-model.js';
+import { assetFor, effectUrl, isBullet, materialReady, modes, stagePlan, timing } from './skill-model.js';
 import { icon, paintSkill } from './skill-player.js';
+import { loadSpine } from './skill-spine.js';
 
 // This comparison is a snapshot of the saved plans. All cells share one clock,
 // with zero at the configured release, independent of the original attack fps.
-export function openSkillGallery(root, data, html) {
+export function openSkillGallery(root, data, html, filter = 'all') {
   if (root.querySelector('.fx-gallery')) return;
-  const roles = data.characters.filter(c => data.skills[c.id]?.plan.mode !== 'none');
+  const roles = data.characters.filter(c => {
+    const mode = data.skills[c.id]?.plan.mode;
+    return mode && mode !== 'none' && (filter === 'all' || mode === filter);
+  });
   if (!roles.length) return;
+  const hasHit = roles.some(c => stagePlan(data.skills[c.id].plan, 'hit'));
   const dialog = document.createElement('dialog');
   dialog.className = 'fx-gallery';
   dialog.setAttribute('aria-labelledby', 'fx-gallery-title');
   dialog.innerHTML = `<header>
-    <div><h2 id="fx-gallery-title">特效总览 <span>${roles.length} 个普攻</span></h2>
+    <div><h2 id="fx-gallery-title">${modes[filter] || '特效总览'} <span>${roles.length} 个普攻</span></h2>
       <p>按出手时刻对齐 · 点击角色调整配置</p></div>
     <div class="fx-gallery-tools">
       <button data-sync="play"></button>
       <button data-sync="release">定位出手</button>
-      <button data-sync="hit" ${roles.some(c => data.skills[c.id].plan.hit) ? '' : 'hidden'}>定位命中</button>
+      <button data-sync="hit" ${hasHit ? '' : 'hidden'}>定位命中</button>
       <select aria-label="总览播放速度"><option value="1">1×</option><option value="0.5" selected>0.5×</option><option value="0.25">0.25×</option></select>
       <button data-sync="close">关闭</button>
     </div>
@@ -24,7 +29,7 @@ export function openSkillGallery(root, data, html) {
   </header><div class="fx-gallery-grid">${roles.map(({ id, name }) => {
     const { plan, stale } = data.skills[id];
     const text = stale ? '待核对' : !materialReady(data.skills[id]) ? '方案预演'
-      : !isBullet(plan.mode) ? modes[plan.mode] : [plan.launch ? '发射' : '', plan.delivery === 'throw' ? '投掷' : '飞行', plan.hit ? '命中' : ''].filter(Boolean).join(' · ');
+      : !isBullet(plan.mode) ? modes[plan.mode] : [plan.charge ? '蓄力' : '', plan.launch ? '发射' : '', plan.delivery === 'throw' ? '投掷' : '飞行', plan.hit ? '命中' : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="fx-stage" data-bg-mode="studio" data-character="${html(id)}">
       <canvas width="760" height="400"></canvas>
       <span class="fx-gallery-caption"><strong>${html(name)}</strong><span>${text}</span></span></button>`;
@@ -39,13 +44,15 @@ export function openSkillGallery(root, data, html) {
     const button = dialog.querySelectorAll('[data-character]')[i];
     const ctx = button.querySelector('canvas').getContext('2d');
     const scene = { plan, source, poses: atlas?.layout?.actions.find(action => action.id === 'attack')?.frames,
-      actor: new Image() };
+      actor: source.kind ? null : new Image(), assets: {} };
     const { startMs, endMs, hitMs } = timing(plan, source);
     const error = () => { button.querySelector('.fx-gallery-caption span').textContent = '素材未就绪'; };
     if (source.ready) {
-      scene.actor.src = atlas.atlasUrl;
-      for (const [key, field] of Object.entries({ main:'effectImage', launch:'launchImage', hit:'hitImage' })) {
-        const url = effectUrl(plan, key, assetFor(view, key));
+      if (source.kind) scene.spine = loadSpine(source);
+      else scene.actor.src = atlas.atlasUrl;
+      for (const [key, field] of Object.entries({ main:'effectImage', launch:'launchImage', hit:'hitImage', charge:'chargeImage' })) {
+        scene.assets[key] = assetFor(view, key);
+        const url = effectUrl(plan, key, scene.assets[key]);
         if (!url) continue;
         scene[field] = new Image();
         scene[field].src = url;
@@ -56,7 +63,7 @@ export function openSkillGallery(root, data, html) {
   let min, max;
   function align(hit) {
     for (const item of scenes) {
-      item.button.hidden = hit && !item.scene.plan.hit;
+      item.button.hidden = hit && !stagePlan(item.scene.plan, 'hit');
       item.anchor = hit ? item.hitMs : item.startMs;
     }
     const shown = scenes.filter(item => !item.button.hidden);
@@ -65,12 +72,12 @@ export function openSkillGallery(root, data, html) {
     range.min = Math.floor(min);
     range.max = Math.ceil(max);
     time = 0;
-    dialog.querySelector('header p').textContent = hit ? '按命中时刻对齐 · 仅显示有命中特效的子弹' : '按出手时刻对齐 · 点击角色调整配置';
+    dialog.querySelector('header p').textContent = hit ? '按命中时刻对齐 · 显示带命中特效的普攻' : '按出手时刻对齐 · 点击角色调整配置';
     dialog.querySelector('h2 span').textContent = shown.length + ' 个普攻';
     dialog.querySelector('[data-sync="release"]').setAttribute('aria-pressed', String(!hit));
     dialog.querySelector('[data-sync="hit"]').setAttribute('aria-pressed', String(hit));
   }
-  align(new URL(location.href).searchParams.get('stage') === 'hit' && scenes.some(s => s.scene.plan.hit));
+  align(hasHit && (filter === 'hit' || new URL(location.href).searchParams.get('stage') === 'hit'));
   function draw() {
     if (closed) return;
     for (const { ctx, scene, anchor, endMs, button } of scenes) {
@@ -106,6 +113,7 @@ export function openSkillGallery(root, data, html) {
   dialog.addEventListener('close', () => {
     closed = true;
     cancelAnimationFrame(raf);
+    for (const { scene } of scenes) scene.spine?.destroy();
     dialog.remove();
     const url = new URL(location.href);
     if (url.searchParams.has('gallery')) {
@@ -120,8 +128,8 @@ export function openSkillGallery(root, data, html) {
   play(false);
   let touched = false;
   dialog.addEventListener('pointerdown', () => { touched = true; }, { once: true });
-  Promise.all(scenes.map(({ scene, error }) => Promise.all([scene.actor, scene.effectImage, scene.launchImage, scene.hitImage]
-    .filter(Boolean).map(image => image.decode())).catch(error)))
+  Promise.all(scenes.map(({ scene, error }) => Promise.all([scene.spine?.ready, ...[scene.actor,
+    scene.effectImage, scene.launchImage, scene.hitImage, scene.chargeImage].filter(Boolean).map(image => image.decode())]).catch(error)))
     .then(() => {
       draw();
       if (!closed && !touched) play(!matchMedia('(prefers-reduced-motion: reduce)').matches);

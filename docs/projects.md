@@ -48,12 +48,25 @@ npm --silent run agent -- project open "D:\Art Projects\Demo"
 | `skills.json` | 首次使用的技能预设及出手轨迹，可为空对象 |
 | `reviews.json` | 可选的画风、候选分批、颜色、动作对照和试场参数 |
 | `data/state.json` | 本项目的演示或正式模式、锁图、候选、动作、任务和导出索引 |
-| `data/agent/` | 骨骼制作记录、任务锁、各角色已保存的技能方案和版本 |
+| `data/agent/` | 骨骼制作记录和任务锁 |
+| `data/agent/skills/<角色ID>.json` | 序列帧转 Spine 的普攻方案与素材版本，沿用原视频流程记录 |
+| `data/agent/skills/bone/<角色ID>.json` | 拆图骨骼的普攻方案与素材版本 |
+| `spine/sequence-points.json` | 可选的序列帧地面点和躯干点标定 |
 | `data/media/`、`data/style-references/` | 原画、拆件、工程、视频、序列帧、技能、预览、画风参考和候选清单 |
 | `spine/recipes/`、`exports/` | 项目专用绑定参数和可独立交付的导出 |
 | `docs/`、`qa/`、`archive/` | 可选的项目记录、验收用例和历史资料 |
 
 只读预览不会改变角色定稿。`skills.json` 提供默认方案，已保存的角色方案保存在 `data/agent/skills/`。不要用默认方案覆盖已保存记录。工具路径、服务连接和凭据保存在本机，项目文件不能指定要执行的程序。换电脑或 Windows 用户后需重新配置这些设置。
+
+### 两种 Spine 来源
+
+[技能配置](agent-workflow.md#普攻技能配置)使用角色的 `root` 和 `body`。序列帧转 Spine 时会保留原图集，按项目根目录的 `spine/sequence-points.json` 标定挂点。每个键为角色 ID，`tile` 为标定时的单格边长，`root` 和 `body` 是相对该格左上角的像素坐标。换分辨率后按边长等比缩放。下例为一张 256 像素方格的标定。
+
+```json
+{ "actor_001": { "tile": 256, "root": [128, 209], "body": [128, 148] } }
+```
+
+没有标定时，两点默认在水平中心，距上边分别为格高的 81.7% 和 58%。修改标定后重新打开项目并核对旧版技能。拆图骨骼直接读取已发布工程的挂点。在两个来源间切换不会改写角色，首次保存骨骼技能后，两份方案可独立调节和导出。
 
 ### 批量规划
 

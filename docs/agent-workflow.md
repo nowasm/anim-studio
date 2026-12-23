@@ -24,48 +24,58 @@ npm run agent -- sequence actor_001 export --fps 12 --resolution 2048
 
 ## 普攻技能配置
 
-每个角色只有一个普通攻击。先确认 `attack` 和角色图集，再进入[技能配置](http://127.0.0.1:4317/?path=skill)。首次打开读取项目 `skills.json` 中的角色预设。无预设时默认保留普攻动作，按原命中帧结算。
+每个角色只有一个普攻。在[技能配置](http://127.0.0.1:4317/?path=skill)的「Spine 来源」选择角色版本。两个入口使用同一个编辑器，技能素材单独保存。骨骼工程、同组验收和动作预览只含角色本身。
 
-1. **定表现**　动作本身清楚就用「无特效」。实体投掷物用单帧，冰晶、毒液和电球可用循环帧，短焰和射线贴着发射点播放一次。
-2. **看建议**　点「生成建议」让本机 Codex 查看出手前后五帧，按需补充美术要求。点击「载入预演」只更新草稿，检查后再保存。
-3. **调位置**　点击「发射点」或「离手点」暂停在出手帧，在角色画面点击或拖动定位。界面帧号从 1 开始，配置文件从 0 开始。
-4. **分段出素材**　保存方案，选择「发射」「飞行」或「命中」后点击对应的 H3 按钮。工作台只提交选中阶段的独立参考图和提示词，再用 FFmpeg 解码、抠绿、对齐和抽帧。投掷物没有发射层。喷射和射线只生成一段。无特效方案无需提交任务。
-5. **验收导出**　用「合成预览」检查完整攻击，点击「出手」和「命中」跳转，打开「模拟未命中」检查打空时的表现。切换「仅看特效」逐段检查轮廓。「方案预演」含参考造型，「H3 成片」使用实际生成素材。可在[特效总览](http://127.0.0.1:4317/?path=skill&gallery=1)对齐出手，或在[命中对比](http://127.0.0.1:4317/?path=skill&gallery=1&stage=hit)对齐落点。所有启用的素材就绪后可「导出全部」。
+| 来源 | 角色数据 | 出手依据 |
+| --- | --- | --- |
+| [序列帧转 Spine](http://127.0.0.1:4317/?path=skill&source=sequence) | 已确认的攻击视频和合并图集。工作台复用原 PNG，为各动作生成 Spine 附件时间线。 | 图集的 `impactFrame` 与帧率，原有喷口追踪转为挂点的阶梯关键帧。 |
+| [拆图骨骼](http://127.0.0.1:4317/?path=skill&source=bone) | 当前发布的 Bone-2D 工程导出的 Spine JSON、atlas 和 PNG，包括网格、换图和骨骼运动。 | 已发布的 `impactTime`，未填时取攻击时长的一半。 |
 
-远程攻击可用发射、飞行和命中三个独立阶段。投掷物离手时由游戏接管飞行，省略发射层。发射默认 4 帧、24 FPS，命中默认 6 帧、20 FPS。
-调整位置、出手时间、显示宽度、弹道、飞行时间和播放帧率可复用当前图像。修改素材帧数时可以从相同造型和提示词的 H3 源视频重新抽帧。每段独立保留最近 6 个素材版本，载入旧版后需要保存才会生效。改变攻击视频或重新导出角色图集后，核对触发帧和发射位置再保存。任何一条生成失败都会保留旧版素材。
+1. **选角色和来源**　两个版本都需要 `root`、`body` 和 `attack`。首次配置骨骼版会沿用已有序列帧方案和素材，按当前骨架重新选择发射点和出手时刻。保存后两版独立管理。新角色从项目 `skills.json` 读取预设，无预设时用「无特效」。
+2. **定表现**　近战可只播放动作，或选「仅命中」在武器接触目标时播放一小段特效。投掷物可用单帧，毒液和能量球可用循环帧，短焰和射线贴着发射点播放一次。「生成建议」让本机 Codex 查看按当前 Spine 动作取样的五帧，「载入预演」只改草稿。
+3. **对挂点**　打开「显示挂点」核对地面 `root` 和躯干 `body`。在「飞行」页选发射骨骼，也可用「发射点」或「离手点」在画面中拖动偏移。出手帧选择「原定」可保留两帧之间的准确出手时刻。界面从第 1 帧开始，配置从 0 计数。
+4. **做独立素材**　保存后按需单独生成蓄力、发射、飞行或命中。投掷物在离手时切换为子弹，省略发射层。喷射和射线只用主素材。无特效方案不用提交 H3。修改位置、大小、弹道、速度和时机可复用原图，只有含源视频的版本支持重新抽帧。
+5. **验收**　「仅看动作」检查角色，「仅看特效」检查单段图集。「合成预览」可选靶点或同来源角色，按目标 `body` 检查命中和受击，再试「模拟未命中」。预览目标只用于验收。可在[特效总览](http://127.0.0.1:4317/?path=skill&gallery=1)对齐出手，或在[命中对比](http://127.0.0.1:4317/?path=skill&gallery=1&stage=hit)对齐落点。
+6. **导出**　「角色 Spine」和「当前技能」分别下载单角色资源。「导出全部」包含所选来源已保存的方案和透明素材，「全套角色与技能」另含独立的 Spine 目录。更换工程或图集后先核对出手和挂点，再保存并导出。
+
+### 近战命中
+
+选择「仅命中」后，在「命中帧」定位接触瞬间，用「接触点」对齐攻击端。建议在骨架上设置跟随攻击端的 `impact`，也可以从已有挂点加偏移。序列帧转 Spine 时，项目预设 `recommended.mode=hit` 的 `x`、`y` 按单格宽高的百分比定位 `impact`。两种来源需要分别核对触发帧和位置。
+
+先按普攻表现筛选，再打开「特效总览」，即可对比同类动作。也可直接进入[仅命中总览](http://127.0.0.1:4317/?path=skill&gallery=hit)。总览按命中瞬间对齐，点击角色可以回到该角色的设置。
+
+这一模式的 `plan` 顶层使用 `mode=hit`、`motif`、`prompt`、`frames`、`fps`、`size`、`offset`、`reason` 和 `mount`。帧数允许 3–12，帧率允许 8–36，显示宽度为角色单位的 4%–100%。子弹附带的命中特效仍为 4%–40%。只启用 `stageAssets.hit`，可单独生成或重做。检查第一帧和最亮的一帧，按角色体型、挥击范围与图内留白分别调整两种来源的显示宽度。选择一个受击目标检查接触点，再点「模拟未命中」确认目标保持待机、画面中没有残留亮点。
 
 ### Agent 命令
 
-`status <角色 ID>` 的 `skill` 字段包含 `revision`、`plan`、`suggestion`、`asset` 和当前图集信息。保存、生成、重新抽帧后需重新读取当前版本号。下面各行是独立命令，替换尖括号中的值后执行。
+`status <角色 ID>` 返回 `spineSkills.bone` 和 `spineSkills.sequence`。读取目标来源的 `revision`、`source`、`plan`、`suggestion`、`assets` 和 `stageAssets`。每次保存、生成或重新抽帧后重新获取版本号。下面各行独立，替换尖括号中的值后执行，序列帧版将 `bone` 换成 `sequence`。
 
 ```powershell
 npm --silent run agent -- status actor_001
-npm --silent run agent -- sequence actor_001 skill-plan --feedback '只吐一小滴，尾部再短些'
-npm --silent run agent -- sequence actor_001 skill-save --revision <当前版本号> --suggestion <建议ID>
-npm --silent run agent -- sequence actor_001 skill-save --revision <当前版本号> --spec plan.json
-npm --silent run agent -- sequence actor_001 skill-generate --revision <当前版本号> --stage launch
-npm --silent run agent -- sequence actor_001 skill-generate --revision <当前版本号> --stage main
-npm --silent run agent -- sequence actor_001 skill-generate --revision <当前版本号> --stage hit
-npm --silent run agent -- sequence actor_001 skill-extract --revision <当前版本号> --stage hit --id <已有命中素材ID>
+npm --silent run agent -- bone actor_001 skill-plan --feedback '只吐一小滴，尾部再短些'
+npm --silent run agent -- bone actor_001 skill-save --revision <当前版本号> --suggestion <建议ID>
+npm --silent run agent -- bone actor_001 skill-save --revision <当前版本号> --spec plan.json
+npm --silent run agent -- bone actor_001 skill-generate --revision <当前版本号> --stage main
+npm --silent run agent -- bone actor_001 skill-extract --revision <当前版本号> --stage hit --id <已有命中素材ID>
 ```
 
-`plan.json` 只放 `skill.plan` 对象。`mode` 可选 `none`、`single`、`sequence` 和 `direct`。`offset` 是相对原攻击帧标记的整数差值，0 表示跟随原标记。每个角色的配置独立保存在 `data/agent/skills/<角色ID>.json`，素材位于 `data/media/<任务ID>/`。视频生成复用原工具页的 SSH 连接和远端启动程序。远端适配器用 `action.id=hit` 选择短视频长度，任务标记为 `kind=effect`，角色受击数据不会改动。
+`plan.json` 只放所选来源的 `plan` 对象。`mode` 可选 `none`、`hit`、`single`、`sequence`、`direct`。`offset` 表示相对默认触发帧的整数偏移。使用特效时 `mount` 指定 `bone`、`x`、`y`、`angle`，偏移使用角色坐标，向右、向上为正。喷射的方向偏移以顺时针角度表示。
 
-`--stage` 默认是 `main`，用于子弹本体和贴附式特效。`launch` 和 `hit` 分别使用 `skill.plan.launch`、`skill.plan.hit`，历史素材在 `skill.stageAssets` 对应字段下。`skill.ready` 表示当前动作与全部启用的素材均已就绪。
+「仅命中」的 `--stage` 默认为 `hit`，其余有素材的模式默认为 `main`。子弹可另设 `charge`、`launch`、`hit`，分别用于蓄力、发射和命中。各段独立保留最近 6 个素材版本。`ready` 表示当前动作和已启用素材均已就绪。远程生成复用工作台连接配置和 FFmpeg，任务标记为 `kind=effect`，不会重做角色动作。
 
 通常只运行一个工作台。若需技能专用实例，将 `ANIMSTUDIO_SKILLS_ONLY` 设为 `1`，指定 `ANIMSTUDIO_PROJECT` 和独立的 `ANIMSTUDIO_PORT`。它固定在指定的项目，只写技能文件与新素材。任务进度留在内存，切换主工作台时它仍指向原项目。避免同时编辑同一角色的技能。
 
 ### 游戏接入
 
-`GET /api/skills` 返回版本 2 的当前配置。`GET /api/skills.zip` 输出便携的 `skills.json` 和按角色 ID 分目录存放的 `effect.png`、`effect.json`。发射和命中层启用时，同目录还包含 `launch.png`、`launch.json` 或 `hit.png`、`hit.json`。总配置中的路径相对于包根目录，分段清单的 `image` 相对于清单自身。单段素材 ZIP 另带独立帧，记录生成时的帧率，游戏播放参数以总配置为准。
+`GET /api/skills?source=bone` 和 `GET /api/skills?source=sequence` 返回版本 3 配置。`GET /api/skills.zip?source=bone` 下载技能包，追加 `&actors=1` 同时下载角色，追加 `&character=actor_001` 限定角色。旧调用不传 `source` 时保留版本 2 的序列帧百分比坐标。
 
-- 每项 `type=normal` 且 `action=attack`。`triggerFrame` 相对攻击片段从 0 计数，`triggerMs` 为对应的毫秒时间。`effect=null` 表示只播放原动作。
-- `effect.delivery` 表示出手方式。`throw` 是投掷，`launch=null`。`fire` 允许独立发射效果，和 `trajectory` 的直线或弧线选择互不影响。出手时生成子弹，同时在出手点播放一次 `effect.launch`，按初始飞行方向旋转。关闭的阶段值为 `null`，直接跳过。
-- 子弹实际命中时先移除飞行物，再在接触点播放一次 `effect.hit`。子弹打空或超时消失时跳过这一层。工作台以 `triggerMs + flightMs` 模拟抵达时间，游戏中使用实际碰撞事件。命中特效独立于角色自身的 `hit` 受击动作。
-- `effect.origin` 从角色原始图格左上角起算，X 向右，Y 向下，坐标和 `size` 均以角色图格宽度的百分比表示。`track` 如存在，每个攻击帧依次给出 X、Y 的百分比偏移量和顺时针旋转角度，0 度水平朝左。
-- 子弹按 `flightMs` 和 `trajectory` 移向目标。`rise` 是相对轨迹两端较高一点的上升量，单位为角色图格宽度的百分比，`spin` 是全程旋转角度。单帧始终使用同一张图，序列帧子弹只在飞行期间循环。喷射素材从右端锚点向左绘制，只播放一遍。
-- 图集为单行透明 PNG，每帧 256 × 256。先按 `effect.json` 中的 `frames` 取图，再按 `pivot` 对齐锚点，显示缩放倍数为「角色图格显示宽度 × size / 100 ÷ contentSize」。只翻转朝向时也要一起镜像发射位置和方向。
+- 每个条目对应 `type=normal` 和 `action=attack`。读取 `spine.version` 核对目标运行时兼容性。总清单中的资源路径相对 ZIP 根目录，分段清单的 `image` 相对该清单。角色在 `<角色ID>/spine/` 内，特效在其上级目录。
+- 按 `spine.releaseSeconds` 在攻击动作中触发一次。保留小数精度，`triggerFrame` 和四舍五入的 `triggerMs` 供编辑器显示。`effect=null` 表示无额外素材。
+- `mode=hit` 仅使用 `effect.hit.atlas` 和 `effect.hit.manifest`，包内为 `hit.png` 和 `hit.json`。没有飞行层、发射层或 `effect.atlas`。确认命中后，`placement=contact` 表示先取武器接触点，记下它相对命中瞬间目标 `body` 的偏移，播放期间将偏移加到目标当前 `body` 的位置上。按指定帧率播放一次，挥空跳过。
+- 在出手时取 `effect.origin.bone` 相对角色的世界位置，加上角色坐标系中的 `x`、`y`，最后应用角色朝向和场景缩放。投射物只采样一次。持续喷射的 `follow=true`，每次更新位置与方向。序列帧的喷口跟随已写进 Spine，无需再叠加旧版 `track`。
+- `charge` 在出手前跟随挂点播放一轮。`delivery=throw` 跳过 `launch`。发射类在原点朝初始飞行方向播放一次短闪。单帧子弹使用一张图，序列帧子弹只在飞行期间循环。`trajectory`、`rise`、`spin` 分别表示轨迹、弧高百分比、全程旋转角度。`growth` 可让子弹从 `from` 倍在前 `until` 比例航程内长到原尺寸。
+- 工作台按 `flightMs` 模拟命中。游戏按实际碰撞移除子弹，在目标 `body` 播放一次 `hit`。打空或超时跳过命中。目标自身的 `hit` 受击动作单独处理。
+- 透明图集使用单行正方形帧。按清单的 `frames` 取图，以左上角起算的像素 `pivot` 对齐锚点。每段图像在角色坐标系中的缩放倍数为 `spine.unit × size / 100 ÷ contentSize`。朝向翻转时同步镜像发射位置和方向。
 
 ## 骨骼动画
 
@@ -136,9 +146,13 @@ npm run agent -- bone actor_001 rig --plan rig.json
 
 `root` 放在脚底基线，`body` 放在躯干中心。父骨骼排在子骨骼之前，`slots` 按从后到前绘制顺序列出每个部件。`animations` 使用 Spine 4.3 的动画 JSON 结构，时间单位是秒。下面是最小绑定示例，实际交付按角色补齐待机、跑步、攻击和受击。
 
-可在绑定方案顶层写入 `"impactTime": 0.5`，标记从 `attack` 起点到出手的秒数，取值应在攻击时长内。近战选打到目标的时刻，投掷选道具离手的时刻。此标记只供工作台同步预览使用，项目导出的动画时长保持不变。
+可在绑定方案顶层写入 `"impactTime": 0.5`，标记从 `attack` 起点到出手的秒数，取值应在攻击时长内。近战选打到目标的时刻，投掷选道具离手的时刻。工作台用它对齐预览，技能编辑器按此值初始化 `spine.releaseSeconds`。导出的骨骼动画时长保持不变。
 
 打开[同组骨骼验收](http://127.0.0.1:4317/bone-review.html?action=attack)，点「出手定格」对齐每只怪物的出手时刻，左右箭头以 1/30 秒为步长前后检查。点角色进入单独的播放器和下载区。旧版工程仍可单独查看，再次发布绑定方案后可加入同步播放。
+
+同组页右上角显示「固定取景」时，每个角色的待机、跑步、攻击和受击共用一个取景框。播放器按四个动作的最大活动范围预留空间，切换时只换动作和时间，镜头中心和倍率保持不变。武器挥得远的角色在待机时会有较多留白。验收时可暂停并分别拖到动作起点，观察脚底基线和头部尺寸。单角色预览可手动缩放，双击恢复取景。
+
+工作台会用本机 Bone-2D 播放器读取已发布的预览数据，兼容仍会按动作缩放的旧预览。版本对照时，若两边都提供取景范围，工作台会取并集，让新旧版以同样的倍率和地面位置播放。升级后请刷新已打开的验收页。若显示「原版预览」，说明有播放器未确认固定取景，可检查本机 Bone-2D 安装及依赖，重启工作台后再试。
 
 点「对照原画」可同步比较锁图与拆件复原。拖动分界线检查轮廓和接缝，点「原画」或「拆件复原」查看单侧全图。复原按绑定时的绘制顺序和位置显示所有透明件。若使用原画像素坐标进行绑定，且云端返回的画布分辨率不同，请在方案顶层写入原画尺寸，如 `"canvas": [1024, 1024]`。省略时使用拆图画布的尺寸。
 
@@ -206,6 +220,31 @@ npm run agent -- bone actor_001 rig --plan rig.json
 ```
 
 省略 `mesh.actions` 时，所有动作默认使用网格。指定动作列表时，绑定静姿和其余动作保留普通附件，上例在 `move` 的槽位时间线上选用 `core_flex`。两个附件共用 `core` 贴图，原有的隐藏和重新显示时间保留。检查导出时应查看指定动作的附件关键帧及实际网格顶点，单看绑定静姿无法判断形变。重做时把验收通过的工程 ID 传给 `--compare-with`。
+
+#### 随骨骼播放的局部序列帧
+
+火苗、电弧和指示灯可以在原槽位上换图。把绑定静姿用的贴图作为首帧，后续帧与首帧使用相同的裁切框、透明画布尺寸和关节位置。在 `rig.json` 的对应槽位中声明额外帧，路径相对于绑定文件目录。
+
+```json
+{
+  "part": "lamp",
+  "bone": "lamp",
+  "sequence": {
+    "fps": 12,
+    "frames": ["fx/lamp-1.png", "fx/lamp-2.png", "fx/lamp-3.png"]
+  }
+}
+```
+
+每个槽位可追加 1 至 63 张带透明通道的 PNG。默认目标帧率为 12，绑定时按各动作时长取最接近的整轮数，至少播放一轮，末尾回到首帧。附件复用原位置、缩放和网格权重，`mesh.actions` 指定的动作也会换帧。含独立显隐或换图关键帧的槽位需要单独编排。用制作脚本生成方案时，把同一配置写入 `recipe.sequences[部件名]`。复制方案时一并复制帧文件，重新导出后检查每个动作的附件轨道和图集尺寸。
+
+#### 独立播放的普攻投射物
+
+绑定方案负责角色、挂点与 `impactTime`。在出手前让武器或手掌带动 `muzzle` 或 `release`，在离手时隐藏角色手中的投掷物。角色身上常驻的火焰、液体等仍可使用附件换图。发布后到[普攻技能配置](#普攻技能配置)选择「拆图骨骼」并配置独立素材。旧版 `recipe.skill` 不再随角色发布。
+
+#### 调整网格一端的接点
+
+关节对齐时若需要保留另一端的轮廓，可在 `mesh.columnOffsets` 从左到右填写 `columns + 1` 对像素偏移 `[dx, dy]`，向右、向下为正。相邻列必须保持左右顺序，同一网格请勿同时使用行偏移。制作脚本的铰链网格用 `recipe.columnOffsets[部件名]` 传入 13 对偏移。工作台「对照原画」同步使用这些偏移。
 
 #### 最小绑定示例
 

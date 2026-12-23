@@ -9,6 +9,7 @@ let selected = motions.some(button => button.dataset.motion === params.get('acti
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let time = 0, end = 1, impact = 0, last = 0, tick = 0, cycleOffset = 0;
 let payload;
+let comparisonBox;
 const stamp = s => s.toFixed(2) + ' s';
 const continuous = () => selected === 'move' || selected === 'idle';
 let comparing = params.get('compare') === '1';
@@ -50,8 +51,20 @@ function changePlay(next) {
   $('#play-icon').setAttribute('d', playing ? 'M7 4v16M17 4v16' : 'M6 4l13 8-13 8Z');
   $('#play').setAttribute('aria-label', playing ? '暂停' : '播放');
 }
+// Both versions use the same root coordinates. A projectile or a longer
+// weapon in just one revision should not shrink that side of the comparison.
+function pairBounds(views) {
+  if (!comparing || views.length !== 2 || !views.every(v => v.box)) return;
+  const [a, b] = views.map(v => v.box);
+  const left = Math.min(a.x - a.w / 2, b.x - b.w / 2);
+  const right = Math.max(a.x + a.w / 2, b.x + b.w / 2);
+  const bottom = Math.min(a.y - a.h / 2, b.y - b.h / 2);
+  const top = Math.max(a.y + a.h / 2, b.y + b.h / 2);
+  return { x: (left + right) / 2, y: (bottom + top) / 2, w: right - left, h: top - bottom };
+}
 function layoutTime() {
   const views = [...playerFrames.values()].filter(v => v.durations?.[selected]);
+  comparisonBox = pairBounds([...playerFrames.values()]);
   impact = selected === 'attack' ? Math.max(0, ...views.map(v => v.at ?? 0)) : 0;
   for (const view of views) view.delay = selected === 'attack' && view.at != null ? impact - view.at : 0;
   end = views.length ? Math.max(...views.map(v => v.durations[selected] + v.delay)) : 1;
@@ -64,7 +77,11 @@ function layoutTime() {
   $('#phase').hidden = !comparing || !continuous();
   $('#phase').setAttribute('aria-pressed', String(sync));
   explainTime();
-  $('#load').textContent = `${views.length} / ${wall.childElementCount} 就绪`;
+  const ready = views.length > 0 && views.length === wall.childElementCount;
+  const fixed = views.every(v => v.fixedCamera);
+  const status = ready ? (fixed ? ' · 固定取景' : ' · 原版预览') : '';
+  $('#load').textContent = `${views.length} / ${wall.childElementCount} 就绪${status}`;
+  $('#load').title = !ready ? '' : fixed ? '同一角色的所有动作共用镜头' : '部分播放器未确认固定取景，请检查本机 Bone-2D 安装';
   for (const view of playerFrames.values()) {
     if (!view.durations) continue;
     const duration = view.durations[selected];
@@ -84,9 +101,8 @@ function draw() {
     const t = alignCycles() ? time * duration / end : continuous()
       ? (cycleOffset + time) % duration
       : Math.max(0, Math.min(duration, time - view.delay));
-    // The target is an opaque-origin sandbox. Send only a whitelisted action
-    // name and numeric timestamp to that particular child window.
-    frame.postMessage({ type: 'bone-review-pose', action: selected, time: t }, '*');
+    // Only send the pose and optional comparison bounds to this sandbox.
+    frame.postMessage({ type: 'bone-review-pose', action: selected, time: t, box: comparisonBox }, '*');
   }
 }
 function seek(next) {
@@ -130,6 +146,7 @@ function remember() {
     url.searchParams.delete('compare');
     url.searchParams.delete('sync');
     if (compareRole) url.searchParams.set('character', compareRole);
+    else url.searchParams.delete('character');
   }
   history.replaceState(null, '', url);
 }
@@ -148,8 +165,8 @@ function updateSplit(percent) {
   wall.classList.toggle('unsplit', percent === 0 || percent === 100);
 }
 let layerId = 0;
-// Render the imported PNGs at the ordered setup positions. The player frames
-// each animated clip separately, so its camera is not a reference for scale.
+// Compare the source art and setup pose in artwork coordinates, independently
+// of the extra camera space reserved for the full range of motion.
 function registerLayers(view) {
   const { parts, rig, concept } = view.bone;
   const setup = rig.setup;
@@ -161,7 +178,11 @@ function registerLayers(view) {
   board.setAttribute('aria-hidden', 'true');
   const ns = 'http://www.w3.org/2000/svg';
   const layers = document.createElementNS(ns, 'svg');
-  const boxes = setup.slots.map(({ placement: [x,y,r,b], bands = [] }) => {
+  const boxes = setup.slots.map(({ placement: [x,y,r,b], bands = [], columnOffsets }) => {
+    if (columnOffsets) {
+      const ys = columnOffsets.map(pair => pair[1]);
+      return [x+columnOffsets[0][0], y+Math.min(...ys), r+columnOffsets.at(-1)[0], b+Math.max(...ys)];
+    }
     const offsets = bands.map(row => row[1]);
     return [x + Math.min(0, ...offsets), y, r + Math.max(0, ...offsets), b];
   });
@@ -187,7 +208,10 @@ function registerLayers(view) {
     return image;
   };
   const defs = element(layers, 'defs', {});
-  for (const { part, source = part, placement, bands, tint } of setup.slots) {
+  // A shared clip edge is antialiased twice in Chromium. Overlap by about
+  // one preview pixel to avoid a dark grid on otherwise solid material.
+  const overlap = Math.max(w, h) * .003;
+  for (const { part, source = part, placement, bands, columnOffsets, tint } of setup.slots) {
     const piece = parts.pieces.find(p => p.name === source);
     if (!piece) return;
     const [x, y, r, b] = piece.bounds;
@@ -203,17 +227,31 @@ function registerLayers(view) {
       }));
       group.setAttribute('filter', 'url(#'+id+'-color)');
     }
-    const image = show(bands ? defs : group, piece.url, left-x*sx, top-y*sy, parts.width*sx, parts.height*sy);
-    if (!bands || !image) continue;
+    const image = show(bands || columnOffsets ? defs : group, piece.url, left-x*sx, top-y*sy, parts.width*sx, parts.height*sy);
+    if ((!bands && !columnOffsets) || !image) continue;
     // In the setup pose all weights reconstruct the same rest vertex. Each
     // adjacent row pair is exactly one shear of the original full PNG.
     image.id = id;
+    if (columnOffsets) {
+      const step = (right-left)/(columnOffsets.length-1);
+      for (let k = 1; k < columnOffsets.length; k++) {
+        const [dx, dy] = columnOffsets[k-1], [nx, ny] = columnOffsets[k];
+        const x0 = left+(k-1)*step, width = step+nx-dx;
+        const a = width/step, b = (ny-dy)/step;
+        const clip = element(defs, 'clipPath', { id: id+'-'+k });
+        element(clip, 'rect', { x:x0+dx, y:t-pad, width:width+overlap, height:h+2*pad, 'shape-rendering':'crispEdges' });
+        const strip = element(group, 'g', { 'clip-path':'url(#'+clip.id+')' });
+        const matrix = [a, b, 0, 1, x0+dx-a*x0, dy-b*x0];
+        element(strip, 'use', { href:'#'+id, transform:'matrix('+matrix.join(' ')+')' });
+      }
+      continue;
+    }
     for (let k = 1; k < bands.length; k++) {
       const [v0, x0] = bands[k-1], [v1, x1] = bands[k];
       const y0 = top + (bottom-top)*v0, height = (v1-v0)*(bottom-top);
       const slope = (x1-x0)/height;
       const clip = element(defs, 'clipPath', { id: id+'-'+k });
-      element(clip, 'rect', { x:l-pad, y:y0, width:w+2*pad, height, fill:'black', 'shape-rendering':'crispEdges' });
+      element(clip, 'rect', { x:l-pad, y:y0, width:w+2*pad, height:height+overlap, fill:'black', 'shape-rendering':'crispEdges' });
       const row = element(group, 'g', { 'clip-path':'url(#'+clip.id+')' });
       element(row, 'use', { href:'#'+id, transform:'matrix(1 0 '+slope+' 1 '+(x0-y0*slope)+' 0)' });
     }
@@ -241,8 +279,10 @@ function choose(name) {
   frameWaist();
   time = cycleOffset = 0;
   for (const button of motions) button.setAttribute('aria-pressed', String(button.dataset.motion === selected));
-  toggleArt(false);
+  // Send the first pose only once, after recomputing this action's timing.
+  // draw() waits while the artwork comparison is visible.
   layoutTime();
+  if (wall.classList.contains('art')) toggleArt(false);
   remember();
 }
 function chooseVersion(roleId) {
@@ -256,6 +296,7 @@ function build() {
   wall.replaceChildren();
   const group = $('#group').value;
   const roles = payload.characters.filter(c => c.groupId === group);
+  if (!roles.some(c => c.id === compareRole)) compareRole = null;
   const available = roles.filter(c => /^[0-9a-f-]{36}$/.test(payload.workflow.bone[c.id]?.rig?.baselineId));
   const focus = available.find(c => c.id === compareRole) || available[0];
   if (!focus) comparing = false;
@@ -303,7 +344,7 @@ function build() {
     child.setAttribute('sandbox', 'allow-scripts');
     child.setAttribute('tabindex', '-1');
     child.title = title + (comparing ? (baseline ? '调整前' : '当前') : '') + '动画';
-    child.src = reviewUrl;
+    child.src = reviewUrl.replace('#review', '?camera=shared#review');
     note.textContent = '正在加载';
     el.querySelector('.stage').append(child);
     const view = { el, note, bone, delay: 0, at: baseline ? null : rig.impactTime };
@@ -318,6 +359,10 @@ window.addEventListener('message', event => {
   if (!view || event.data?.type !== 'bone-review-ready') return;
   clearTimeout(view.timeout);
   if (event.data.failed || !event.data.durations) { view.note.textContent = '未能载入，打开单角色预览'; return; }
+  view.fixedCamera = event.data.camera === 'shared';
+  const box = event.data.box;
+  if (box && [box.x, box.y, box.w, box.h].every(Number.isFinite) && box.w > 0 && box.h > 0)
+    view.box = { x: box.x, y: box.y, w: box.w, h: box.h };
   view.durations = Object.fromEntries(Object.entries(event.data.durations).filter(([,v]) => Number.isFinite(v) && v>0));
   if (playing && (!continuous() || comparing)) time = cycleOffset = 0;
   layoutTime();

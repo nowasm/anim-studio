@@ -18,10 +18,10 @@ const help = `Usage
   npm run agent -- sequence <character> video --action idle|move|attack|hit [--fps 24|30] [--feedback text] [--replace-id video-id]
   npm run agent -- sequence <character> approve --action idle|move|attack|hit --id video-id
   npm run agent -- sequence <character> export [--fps 12] [--resolution 1024|2048|4096]
-  npm run agent -- sequence <character> skill-plan [--feedback text]
-  npm run agent -- sequence <character> skill-save --revision n [--spec plan.json | --suggestion id]
-  npm run agent -- sequence <character> skill-generate --revision n [--stage main|launch|hit]
-  npm run agent -- sequence <character> skill-extract --revision n --id asset-id [--stage main|launch|hit]
+  npm run agent -- <sequence|bone> <character> skill-plan [--feedback text]
+  npm run agent -- <sequence|bone> <character> skill-save --revision n [--spec plan.json | --suggestion id]
+  npm run agent -- <sequence|bone> <character> skill-generate --revision n [--stage main|charge|launch|hit]
+  npm run agent -- <sequence|bone> <character> skill-extract --revision n --id asset-id [--stage main|charge|launch|hit]
   npm run agent -- bone <character> concept --prompt file [--reference image ...] [--aspect 1:1] [--size 2K]
   npm run agent -- bone <character> import-art --image transparent.png
   npm run agent -- bone <character> cut --spec parts.json [--provider openrouter|google] [--size 2K] [--segment]
@@ -173,7 +173,14 @@ async function main([mode, id, command, ...args]) {
   if ((id || mode !== 'status') && !character) throw new Error('角色 ID 无效。使用 status 列出角色。');
   if (mode === 'status') {
     if (command) throw new Error('status 只接受一个可选角色 ID。');
-    if (id) return snapshot(data, id);
+    if (id) {
+      const item = snapshot(data, id);
+      if ('skillSource' in data) {
+        const url = '/api/characters/' + id + '/skill?source=';
+        item.spineSkills = { sequence: await api(url + 'sequence'), bone: await api(url + 'bone') };
+      }
+      return item;
+    }
     return data.characters.map(({ id, name }) => {
       const { project, jobs, bone, skill } = snapshot(data, id);
       return {
@@ -199,14 +206,14 @@ async function main([mode, id, command, ...args]) {
   const allowed =
     mode === 'sequence'
       ? Object.hasOwn(routes, command) || skillCommand
-      : ['concept', 'import-art', 'cut', 'import-parts', 'rig', 'publish', 'recover'].includes(command);
+      : skillCommand || ['concept', 'import-art', 'cut', 'import-parts', 'rig', 'publish', 'recover'].includes(command);
   if (!allowed) throw new Error('命令不属于所选路径。请使用 --help。');
   const spec = optionsFor[command];
   const { values } = parseArgs({ args, options: spec });
   for (const [key, setting] of Object.entries(spec)) {
     if (setting.required && !values[key]) throw new Error('请提供 --' + key);
   }
-  if (mode === 'bone') {
+  if (mode === 'bone' && !skillCommand) {
     if (session.skillsOnly) throw new Error('不能通过技能专用服务写入骨骼数据。');
     const target = loadProject(selected.root);
     if (target.id !== selected.id) throw new Error('项目文件已变更，请重新打开。');
@@ -219,18 +226,20 @@ async function main([mode, id, command, ...args]) {
   }
   if (skillCommand) {
     const url = '/api/characters/' + id + '/skill';
-    const current = await api(url);
+    const source = '?source=' + mode;
+    const current = await api(url + source);
+    if (mode === 'bone' && current.source.kind !== 'bone') throw new Error('请更新工作台服务后再操作骨骼技能。');
     if (values.stage && values.stage !== 'main' && !current.stageAssets) {
       throw new Error('当前工作台未启用分段特效，请检查 ANIMSTUDIO_PORT。');
     }
     if (values.revision !== undefined && values.revision !== String(current.revision))
       throw new Error('技能方案版本已变化，请重新查询 status。');
     const version = { revision: current.revision, sourceKey: current.source.key };
-    if (command === 'skill-plan') return api(url + '/plan', 'POST', { ...version, feedback: values.feedback });
+    if (command === 'skill-plan') return api(url + '/plan' + source, 'POST', { ...version, feedback: values.feedback });
     if (command === 'skill-generate')
-      return api(url + '/generate', 'POST', { ...version, stage: values.stage });
+      return api(url + '/generate' + source, 'POST', { ...version, stage: values.stage });
     if (command === 'skill-extract')
-      return api(url + '/extract', 'POST', { ...version, stage: values.stage, assetId: values.id });
+      return api(url + '/extract' + source, 'POST', { ...version, stage: values.stage, assetId: values.id });
     if (values.spec && values.suggestion) throw new Error('--spec 和 --suggestion 只能选一个。');
     if (values.suggestion && values.suggestion !== current.suggestion?.id)
       throw new Error('AI 方案已变化，请核对建议 ID。');
@@ -239,7 +248,7 @@ async function main([mode, id, command, ...args]) {
       : values.suggestion
         ? current.suggestion.plan
         : current.plan;
-    return api(url, 'PUT', { ...version, plan });
+    return api(url + source, 'PUT', { ...version, plan });
   }
   if (values.action && !character.actions.some((action) => action.id === values.action))
     throw new Error('动作 ID 无效。');

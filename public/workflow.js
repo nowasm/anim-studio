@@ -12,6 +12,8 @@ import { modes } from './skill-model.js';
   let route = ['sequence', 'skill'].includes(initialPath) ? initialPath : 'bone';
   let groupFilter = query.get('group') || (!query.get('character') && window.animStudio.sessionStorage.getItem('workflow.group')) || 'all';
   let skillFilter = 'all';
+  const sourceParam = query.get('source') || window.animStudio.sessionStorage.getItem('workflow.skillSource');
+  let skillSource = ['sequence', 'bone'].includes(sourceParam) ? sourceParam : 'auto';
   let data;
   const lastMarkup = new Map();
   const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -237,7 +239,7 @@ import { modes } from './skill-model.js';
       + '</div></section>'
       + '<section id="delivery" class="panel preview-panel" data-signature="'
       + html(JSON.stringify([selection, atlas?.atlasUrl, Object.values(project.animations).map(item => item.frames?.[0]), ready[1]])) + '">'
-      + '<div class="panel-head"><h2>序列帧交付</h2>'
+      + '<div class="panel-head"><h2>序列帧交付</h2>' + (atlas ? skillButton('sequence') : '')
       + (atlas ? '<span class="muted">' + html(atlas.resolution + ' × ' + atlas.resolution + ' · ' + atlas.fps + ' FPS · ' + atlas.layout.totalFrames + ' 帧') + '</span>' : '')
       + '</div>'
       + (atlas ? '<div class="deliver-body"><div class="atlas checker">' + showImage(atlas.atlasUrl, '已导出精灵图') + '</div>'
@@ -245,6 +247,10 @@ import { modes } from './skill-model.js';
         + download(atlas.manifestUrl, '帧坐标 JSON') + '</div><div class="frame-grid">' + playback + '</div></div></div>'
         : '<div class="empty"><strong>' + (ready[1] ? '等待 Agent 导出' : '等待逐个确认动作视频') + '</strong></div>')
       + '</section>' + candidateMarkup;
+  }
+
+  function skillButton(kind) {
+    return '<button class="download" data-path="skill" data-skill-source="' + kind + '">配置技能 ↗</button>';
   }
 
   function bonePreviews(bone) {
@@ -261,7 +267,7 @@ import { modes } from './skill-model.js';
           + download(piece.url, source ? '原拆件' : 'PNG') + '</div></article>';
       }).join('') + '</div>' : '<div class="empty"><strong>等待 Agent 拆图</strong><span>部件发布后可逐张检查轮廓和透明区域。</span></div>')
       + '</section><section id="delivery" class="panel preview-panel" data-signature="rig-' + html(selection + ':' + rig?.id + ':' + data.workflow.bone2dAvailable) + '">'
-      + '<div class="panel-head"><h2>骨骼动画预览与交付</h2>'
+      + '<div class="panel-head"><h2>骨骼动画预览与交付</h2>' + (rig ? skillButton('bone') : '')
       + (rig ? '<span class="muted">' + html(rig.bones + ' 根骨骼 · Spine ' + rig.spineVersion) + '</span>' : '') + '</div>'
       + (rig ? '<iframe class="bone-player" sandbox="allow-scripts" src="' + asset(rig.playerUrl) + '" title="Bone-2D 动画播放器"></iframe>'
         + '<div class="panel-foot"><span>' + html(rig.animations.map(name => actionNames[name] || name).join(' · ')) + '</span>'
@@ -299,9 +305,10 @@ import { modes } from './skill-model.js';
     $('#role-name').textContent = character.name;
     $('#role-type').textContent = [character.role, character.brief].filter(Boolean).join(' · ');
     const groupReview = route === 'bone' && data.characters.some(c => c.groupId === character.groupId && data.workflow.bone[c.id]?.rig?.reviewUrl);
+    const skillLabel = '普通攻击 · 每个角色 1 个技能';
     setMarkup('#review-mode', groupReview
       ? '<a href="/bone-review.html?group=' + encodeURIComponent(character.groupId) + '&amp;character=' + encodeURIComponent(selection) + '">同组动作验收 ↗</a>'
-      : route === 'skill' ? '普通攻击 · 1 个技能' : data.mode === 'demo' && route === 'sequence' ? '演示模式 · 只读预览' : '只读预览');
+      : route === 'skill' ? skillLabel : data.mode === 'demo' && route === 'sequence' ? '演示模式 · 只读预览' : '只读预览');
     document.querySelectorAll('.path-switch button').forEach(button => button.setAttribute('aria-pressed', button.dataset.path === route));
     renderCharacters();
     $('#skill-workspace').hidden = route !== 'skill';
@@ -337,13 +344,19 @@ import { modes } from './skill-model.js';
       render();
       return;
     }
-    if (button.dataset.character || button.dataset.path) {
+    if (button.dataset.character || button.dataset.path || button.dataset.skillSource) {
+      const toSkill = button.dataset.path === 'skill' || !!button.dataset.skillSource;
       if (button.dataset.character) {
         selection = button.dataset.character;
         if (button.closest('.fx-gallery')) {
           groupFilter = skillFilter = 'all';
           window.animStudio.sessionStorage.setItem('workflow.group', 'all');
         }
+      }
+      if (toSkill) {
+        skillSource = button.dataset.skillSource || (route === 'skill' ? skillSource : route);
+        window.animStudio.sessionStorage.setItem('workflow.skillSource', skillSource);
+        skillFilter = 'all';
       }
       if (button.dataset.path) route = button.dataset.path;
       if (selection) window.animStudio.sessionStorage.setItem('workflow.character', selection);
@@ -352,6 +365,9 @@ import { modes } from './skill-model.js';
       if (selection) url.searchParams.set('character', selection);
       if (groupFilter === 'all') url.searchParams.delete('group');
       url.searchParams.set('path', route);
+      if (route === 'skill') url.searchParams.set('source', skillSource);
+      else url.searchParams.delete('source');
+      if (toSkill) { url.searchParams.delete('stage'); url.searchParams.delete('gallery'); }
       url.hash = '';
       if (data?.skillsOnly && route !== 'skill') {
         url.port = '4317';
@@ -359,6 +375,7 @@ import { modes } from './skill-model.js';
         return;
       }
       history.replaceState(null, '', url);
+      if (toSkill && data.skillSource !== skillSource) { refresh(); return; }
       render();
       if (button.dataset.character) document.querySelector('[data-character="' + selection + '"]')?.focus({ preventScroll: true });
     }
@@ -379,12 +396,14 @@ import { modes } from './skill-model.js';
     clearTimeout(timer);
     const request = ++requestId;
     try {
-      const response = await window.animStudio.fetch('/api/workflows', { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
+      const endpoint = '/api/workflows' + (route === 'skill' ? '?source=' + skillSource : '');
+      const response = await window.animStudio.fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const next = await response.json();
       if (request !== requestId) return;
       const initial = !data;
       data = next;
+      if (route === 'skill' && next.skillSource) skillSource = next.skillSource;
       render();
       if (initial && route === 'bone' && location.hash === '#delivery') {
         requestAnimationFrame(() => $('#delivery')?.scrollIntoView({ block: 'start' }));

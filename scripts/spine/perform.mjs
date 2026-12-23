@@ -252,15 +252,16 @@ function waistMesh(recipe, p, rect) {
 
 // Secondary joint along any painted limb. The transition is a soft strip
 // through the elbow or wing hinge, away from the rigid blade or boot.
-function hingeMesh(slot, [name, x, y, ux, uy, radius, actions], shifts) {
+function hingeMesh(slot, [name, x, y, ux, uy, radius, actions], shifts, columnOffsets) {
   const [l, t, r, b] = slot.placement;
   const columns = 12;
   const rows = Array.from({ length: 15 }, (_, i) => {
     const v = i / 14;
     const offset = shifts ? round(spline(shifts, v)) : 0;
     const weights = Array.from({ length: columns + 1 }, (_, j) => {
-      const dx = l + ((r - l) * j) / columns + offset - x,
-        dy = t + (b - t) * v - y;
+      const [ox, oy] = columnOffsets?.[j] ?? [0, 0];
+      const dx = l + ((r - l) * j) / columns + offset + ox - x,
+        dy = t + (b - t) * v + oy - y;
       const mix = round(smooth(clamp(0.5 + (0.5 * (dx * ux + dy * uy)) / radius)));
       return mix === 1
         ? { [name]: 1 }
@@ -270,7 +271,7 @@ function hingeMesh(slot, [name, x, y, ux, uy, radius, actions], shifts) {
     });
     return { v, ...(offset ? { offset } : {}), weights };
   });
-  return { rows, columns, ...(actions ? { actions } : {}) };
+  return { rows, columns, ...(columnOffsets ? { columnOffsets } : {}), ...(actions ? { actions } : {}) };
 }
 
 // A two-handed weapon is one rigid attachment. Follow the two grips in
@@ -375,6 +376,7 @@ export function perform(recipe, images) {
     const bone = part === 'core' ? 'body' : part;
     if (part !== 'core') bones.push({ name: bone, parent, at: [x, y] });
     const slot = { part, bone, placement };
+    if (recipe.sequences?.[part]) slot.sequence = recipe.sequences[part];
     const sourceKey = JSON.stringify(
       Array.isArray(key) ? key : typeof key === 'string' ? [key, 0] : ['kit', key]
     );
@@ -386,7 +388,7 @@ export function perform(recipe, images) {
     if (hinge) {
       const [name, x, y] = hinge;
       bones.push({ name, at: [x, y], parent: bone });
-      slot.mesh = hingeMesh(slot, hinge, recipe.rowShifts?.[part]);
+      slot.mesh = hingeMesh(slot, hinge, recipe.rowShifts?.[part], recipe.columnOffsets?.[part]);
     }
     if (part === 'core' && recipe.waist) slot.mesh = waistMesh(recipe, p, placement);
   }
